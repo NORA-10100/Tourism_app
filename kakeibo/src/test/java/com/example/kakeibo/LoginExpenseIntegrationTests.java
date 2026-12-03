@@ -72,7 +72,7 @@ class LoginExpenseIntegrationTests {
                 .andExpect(content().string(containsString("条件を入力")));
         mvc.perform(get("/spots/results").session(alice)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("おすすめスポット")))
-                .andExpect(content().string(containsString("openstreetmap.org")));
+                .andExpect(content().string(containsString("google.com/maps/search")));
         mvc.perform(get("/features/spots/1").session(alice))
                 .andExpect(redirectedUrl("/spots/1"));
         mvc.perform(get("/spots/1").session(alice)).andExpect(status().isOk())
