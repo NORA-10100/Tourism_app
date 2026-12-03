@@ -63,6 +63,7 @@ public class SpotController {
         model.addAttribute("categories", spotService.categoryOptions(language));
         model.addAttribute("selectedArea", "");
         model.addAttribute("selectedCategory", "");
+        model.addAttribute("selectedSpotType", "major");
         return "spot/index";
     }
 
@@ -70,15 +71,18 @@ public class SpotController {
     @GetMapping("/results")
     public String results(@RequestParam(required = false) String area,
             @RequestParam(required = false) String category,
+            @RequestParam(defaultValue = "major") String spotType,
             HttpSession session, Model model) {
         if (!SessionUser.isLoggedIn(session)) {
             return "redirect:/login";
         }
 
         String language = SessionUser.language(session);
-        model.addAttribute("spots", recommendationService.recommend(area, category, language));
+        if (!"local".equals(spotType) && !"major".equals(spotType)) spotType = "major";
+        model.addAttribute("spots", recommendationService.recommend(area, category, spotType, language));
         model.addAttribute("area", area == null ? "" : area);
         model.addAttribute("category", category == null ? "" : category);
+        model.addAttribute("spotType", spotType);
         model.addAttribute("areas", spotService.areas());
         model.addAttribute("categories", spotService.categoryOptions(language));
         model.addAttribute("selectedIds", selectedIds(session));

@@ -17,7 +17,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import com.example.kakeibo.currency.RateSnapshot.Source;
+import com.example.currency.ExchangeRate;
+import com.example.currency.ExchangeRateRepository;
+import com.example.currency.ExchangeRateService;
+import com.example.currency.RateSnapshot;
+import com.example.currency.RateSnapshot.Source;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.MessageSource;

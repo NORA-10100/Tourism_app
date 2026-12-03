@@ -1,4 +1,4 @@
-package com.example.kakeibo.currency;
+package com.example.currency;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;

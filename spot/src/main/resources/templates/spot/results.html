@@ -13,6 +13,7 @@
     <a class="back-text" th:href="@{/spots}" th:text="#{common.back_home}">‹ 戻る</a>
     <h1 th:text="${area == null || area.isBlank()} ? #{spot.results.summary_all(${spots.size()})} : #{spot.results.summary(${area}, ${spots.size()})}">おすすめスポット</h1>
     <form class="filter-chips" th:action="@{/spots/results}" method="get">
+      <input type="hidden" name="spotType" th:value="${spotType}">
       <label class="form-field">
         <span th:text="#{spot.area.label}">滞在エリア</span>
         <select name="area">
@@ -43,7 +44,7 @@
             <span th:if="${selectedIds.contains(spot.id)}" th:text="#{spot.results.selected}">選択中</span>
           </div>
           <a class="text-action" target="_blank" rel="noopener noreferrer"
-             th:href="|https://www.openstreetmap.org/?mlat=${spot.latitude}&amp;mlon=${spot.longitude}#map=16/${spot.latitude}/${spot.longitude}|"
+             th:href="|https://www.google.com/maps/search/?api=1&query=${spot.name},${spot.area}|"
              th:text="#{spot.results.map}">地図</a>
         </div>
       </article>

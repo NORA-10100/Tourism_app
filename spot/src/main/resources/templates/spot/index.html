@@ -28,6 +28,9 @@
                   th:text="${category.label}" th:selected="${selectedCategory == category.value}">すべて</option>
         </select>
       </label>
+      <label class="form-field"><span>スポットの種類</span>
+        <select name="spotType"><option value="local">ローカルスポット（混雑を避けたい）</option><option value="major" selected>メジャースポット</option></select>
+      </label>
       <button class="primary-action" type="submit" th:text="#{spot.search}">この条件で検索する</button>
     </form>
   </main>

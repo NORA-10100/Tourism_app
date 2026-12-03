@@ -1,4 +1,4 @@
-package com.example.kakeibo.currency;
+package com.example.currency;
 
 import java.io.IOException;
 import java.math.BigDecimal;
