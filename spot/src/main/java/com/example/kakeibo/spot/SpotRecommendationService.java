@@ -22,12 +22,13 @@ public class SpotRecommendationService {
         this.spotService = spotService;
     }
 
-    public List<SpotView> recommend(String area, String category, String language) {
+    public List<SpotView> recommend(String area, String category, String spotType, String language) {
         List<Spot> filtered = spotRepository
                 .findByDeleteFlagOrderByCrowdScoreAscReviewScoreDesc(0)
                 .stream()
                 .filter(spot -> matches(spot.getArea(), area))
                 .filter(spot -> matches(spot.getCategory(), category))
+                .filter(spot -> matches(spot.getSpotType(), spotType))
                 .sorted(Comparator.comparingDouble(this::score).reversed())
                 .toList();
 

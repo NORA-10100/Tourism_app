@@ -401,3 +401,16 @@ button, input, select { font: inherit; }
     .nav-item { min-height: 60px; }
     .language-form .primary-action { position: sticky; bottom: 92px; }
 }
+
+|.spot-map { display:block; width:100%; height:220px; margin:12px 0 4px; border:0; border-radius:16px; }
+.map-open-link { display:block; margin:8px 4px 18px; color:#988d77; text-align:right; font-size:13px; text-decoration:none; }
+.detail-info { background:#fffaf6; border-color:#f1e9df; }
+.trip-day { margin:18px 0; padding:16px; border:1px solid #f1e9df; border-radius:20px; background:#fffaf6; }
+.trip-day-title { margin:0 0 16px; font-size:18px; }
+.trip-timeline { display:grid; gap:12px; }
+.trip-event { display:grid; grid-template-columns:58px 14px minmax(0,1fr); align-items:start; gap:8px; }
+.trip-event time { padding-top:12px; color:#777; font-size:13px; }
+.trip-event-dot { width:12px; height:12px; margin-top:17px; border:2px solid #e58a4d; border-radius:50%; background:#fff7ef; }
+.trip-event-card { display:grid; gap:5px; padding:14px; border:1px solid #f0e9e2; border-radius:16px; background:#fff; box-shadow:0 4px 12px #59351a0b; }
+.trip-event-card a { color:#30343a; font-weight:750; text-decoration:none; }
+.trip-event-card span,.trip-event-card p { margin:0; color:#8c8a85; font-size:13px; }

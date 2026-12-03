@@ -14,6 +14,9 @@
     <div class="spot-photo detail-photo"><span th:text="${spot.categoryLabel}">文化</span></div>
     <h1 th:text="${spot.name}">首里城公園</h1>
     <p class="detail-description" th:text="${spot.area}">那覇市</p>
+    <iframe class="spot-map" title="Google Maps" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+            th:src="|https://maps.google.com/maps?q=${spot.name},${spot.area}&z=14&output=embed|"></iframe>
+    <a class="map-open-link" target="_blank" rel="noopener noreferrer" th:href="|https://www.google.com/maps/search/?api=1&query=${spot.name},${spot.area}|">Google Mapsで開く ↗</a>
     <div class="detail-info">
       <span th:text="#{spot.detail.hours}">営業時間</span><strong th:text="${spot.businessHours}">8:30-18:00</strong>
       <span th:text="#{spot.detail.access}">アクセス</span><strong th:text="${spot.accessInfo}">アクセス情報</strong>

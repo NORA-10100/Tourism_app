@@ -28,6 +28,9 @@ public class Spot {
     @Column(nullable = false, length = 20)
     private String category;
 
+    @Column(name = "spot_type", nullable = false, length = 20)
+    private String spotType;
+
     @Column(nullable = false, length = 50)
     private String area;
 
@@ -64,6 +67,7 @@ public class Spot {
             Integer crowdScore, BigDecimal reviewScore) {
         this.name = name;
         this.category = category;
+        this.spotType = "major";
         this.area = area;
         this.latitude = latitude;
         this.longitude = longitude;
@@ -73,6 +77,13 @@ public class Spot {
         this.reviewScore = reviewScore;
         this.deleteFlag = 0;
         this.createdAt = LocalDateTime.now();
+    }
+
+    public Spot(String name, String category, String area, String spotType,
+            BigDecimal latitude, BigDecimal longitude, String businessHours, String accessInfo,
+            Integer crowdScore, BigDecimal reviewScore) {
+        this(name, category, area, latitude, longitude, businessHours, accessInfo, crowdScore, reviewScore);
+        this.spotType = "local".equals(spotType) ? "local" : "major";
     }
 
     public Integer getId() {
@@ -86,6 +97,8 @@ public class Spot {
     public String getCategory() {
         return category;
     }
+
+    public String getSpotType() { return spotType; }
 
     public String getArea() {
         return area;
