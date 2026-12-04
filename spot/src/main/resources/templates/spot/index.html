@@ -31,6 +31,16 @@
       <label class="form-field"><span>スポットの種類</span>
         <select name="spotType"><option value="local">ローカルスポット（混雑を避けたい）</option><option value="major" selected>メジャースポット</option></select>
       </label>
+      <label class="form-field">
+        <span th:text="#{spot.condition.travel_date}">旅行日</span>
+        <input type="date" name="travelDate" th:value="${travelDate}">
+      </label>
+      <label class="form-field">
+        <span th:text="#{spot.condition.preference}">希望・気分（自由文）</span>
+        <textarea name="preference" rows="3" maxlength="500"
+                  th:placeholder="#{spot.condition.preference.placeholder}"
+                  th:text="${preference}"></textarea>
+      </label>
       <button class="primary-action" type="submit" th:text="#{spot.search}">この条件で検索する</button>
     </form>
   </main>
