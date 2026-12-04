@@ -25,6 +25,10 @@
   var resultAmount = document.getElementById("result-amount");
   var resultSub = document.getElementById("result-sub");
   var rescanBtn = document.getElementById("rescan-btn");
+  var currencyInput = document.getElementById("currency");
+  var originalAmountInput = document.getElementById("originalAmount");
+  var amountJpyInput = document.getElementById("amountJpy");
+  var rates = window.exchangeRates || {};
 
   var MAX_BYTES = 10 * 1024 * 1024;
   var yen = new Intl.NumberFormat("ja-JP");
@@ -77,6 +81,16 @@
     return d.getFullYear() + "-" + m + "-" + day;
   }
 
+  function updateYen() {
+    var amount = Number(originalAmountInput.value);
+    var currency = currencyInput.value || "JPY";
+    var rate = currency === "JPY" ? 1 : Number(rates[currency]);
+    amountJpyInput.value = Number.isFinite(amount) && rate ? Math.round(amount * rate) : "";
+    document.getElementById("conversion-note").textContent = currency === "JPY"
+      ? "入力した円金額を合計に使用します。"
+      : "1 " + currency + " = " + rate + " 円で換算します。";
+  }
+
   function renderResult(data) {
     var amount = Number(data.amount);
     if (isNaN(amount) || amount <= 0) {
@@ -86,7 +100,9 @@
 
     resultAmount.textContent = "¥" + yen.format(amount);
     document.getElementById("itemName").value = data.itemName || "レシート";
-    document.getElementById("amountJpy").value = amount;
+    originalAmountInput.value = amount;
+    currencyInput.value = data.currency || "JPY";
+    updateYen();
     document.getElementById("expenseDate").value = data.date || todayString();
 
     var categorySelect = document.getElementById("category");
@@ -96,9 +112,7 @@
     });
     categorySelect.value = hasOption ? category : "その他";
 
-    var currency = data.currency || "JPY";
-    document.getElementById("currency").value = currency;
-    document.getElementById("originalAmount").value = amount;
+    var currency = currencyInput.value;
 
     resultSub.classList.remove("warn");
     if (currency !== "JPY") {
@@ -115,6 +129,8 @@
   fileInput.addEventListener("change", function () {
     showFile(fileInput.files[0]);
   });
+  originalAmountInput.addEventListener("input", updateYen);
+  currencyInput.addEventListener("change", updateYen);
 
   dropzone.addEventListener("dragover", function (event) {
     event.preventDefault();

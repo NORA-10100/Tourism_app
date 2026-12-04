@@ -20,6 +20,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import jakarta.validation.Valid;
+import com.example.kakeibo.service.CurrencyConversionService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.InitBinder;
@@ -65,10 +66,12 @@ public class ExpenseController {
 
     // メモ: 支出の検索・保存に使う部品です。
     private final ExpenseRepository repository;
+    private final CurrencyConversionService conversionService;
 
     // メモ: Spring から支出用リポジトリを受け取ります。
-    public ExpenseController(ExpenseRepository repository) {
+    public ExpenseController(ExpenseRepository repository, CurrencyConversionService conversionService) {
         this.repository = repository;
+        this.conversionService = conversionService;
     }
 
     // 一覧
@@ -108,6 +111,7 @@ public class ExpenseController {
         expense.setExpenseDate(LocalDate.now());
         model.addAttribute("expense", expense);
         model.addAttribute("categories", CATEGORIES);
+        model.addAttribute("rates", conversionService.rates());
         return "expenses/Form";
     }
 
@@ -118,6 +122,7 @@ public class ExpenseController {
         Expense expense = ownedExpense(id, session);
         model.addAttribute("expense", expense);
         model.addAttribute("categories", CATEGORIES);
+        model.addAttribute("rates", conversionService.rates());
         return "expenses/Form";
     }
 
@@ -129,8 +134,22 @@ public class ExpenseController {
         if (expense.getId() != null) {
             ownedExpense(expense.getId(), session);
         }
+        try {
+            String currency = expense.getOriginalCurrency();
+            if (expense.getOriginalAmount() != null) {
+                expense.setAmountJpy(conversionService.toYen(expense.getOriginalAmount(), currency));
+                if (currency == null || "JPY".equalsIgnoreCase(currency)) {
+                    expense.setOriginalAmount(null);
+                }
+            } else if (currency != null && !currency.isBlank() && !"JPY".equalsIgnoreCase(currency)) {
+                result.rejectValue("originalAmount", "required", "外貨の金額を入力してください。");
+            }
+        } catch (IllegalArgumentException e) {
+            result.rejectValue("originalCurrency", "invalid", e.getMessage());
+        }
         if (result.hasErrors()) {
             model.addAttribute("categories", CATEGORIES);
+            model.addAttribute("rates", conversionService.rates());
             return "expenses/Form";
         }
         repository.save(expense);
@@ -176,6 +195,7 @@ public class ExpenseController {
         }
 
         model.addAttribute("expenses", expenses);
+        model.addAttribute("rates", conversionService.rates());
         model.addAttribute("dailyLabels", dailyLabels);
         model.addAttribute("dailyValues", dailyValues);
         model.addAttribute("categoryLabels", categoryLabels);
