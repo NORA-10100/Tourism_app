@@ -1,5 +1,5 @@
 -- Vita テーブル作成（vita_app_user で、サービス名 XEPDB1 の接続から実行する）
--- 実行順：users → spots → travel_plans → plan_spots → expenses → exchange_rates
+-- 実行順：users → spots → events / spot_selection_history → travel_plans → plan_spots → expenses → exchange_rates
 
 -- a. 会員テーブル
 CREATE TABLE users (
@@ -17,15 +17,39 @@ CREATE TABLE spots (
     name           VARCHAR2(400) NOT NULL,
     category       VARCHAR2(20)  NOT NULL,
     spot_type      VARCHAR2(20)  DEFAULT 'major' NOT NULL,
+    environment_type VARCHAR2(10) DEFAULT 'outdoor' NOT NULL,
     area           VARCHAR2(50)  NOT NULL,
     latitude       NUMBER(9,6)   NOT NULL,
     longitude      NUMBER(9,6)   NOT NULL,
     business_hours VARCHAR2(100),
     access_info    VARCHAR2(200),
+    description    VARCHAR2(1000),
+    review_excerpt VARCHAR2(1000),
     crowd_score    NUMBER        DEFAULT 0,
     review_score   NUMBER(3,1)   DEFAULT 0,
     delete_flag    NUMBER(1)     DEFAULT 0,
-    created_at     TIMESTAMP     DEFAULT SYSTIMESTAMP
+    created_at     TIMESTAMP     DEFAULT SYSTIMESTAMP,
+    CONSTRAINT ck_spots_environment_type CHECK (environment_type IN ('indoor', 'outdoor'))
+);
+
+-- g. Events that can prioritize a matching spot or area on a travel date
+CREATE TABLE events (
+    id         NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    event_date DATE          NOT NULL,
+    event_name VARCHAR2(200) NOT NULL,
+    spot_id    NUMBER        REFERENCES spots(id),
+    area       VARCHAR2(50),
+    CONSTRAINT ck_events_target CHECK (spot_id IS NOT NULL OR area IS NOT NULL)
+);
+CREATE INDEX ix_events_date ON events(event_date);
+
+-- h. Spots selected by each signed-in user; selections are retained for future suggestions
+CREATE TABLE spot_selection_history (
+    id          NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id     NUMBER NOT NULL REFERENCES users(id),
+    spot_id     NUMBER NOT NULL REFERENCES spots(id),
+    selected_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL,
+    CONSTRAINT uq_spot_selection_user_spot UNIQUE (user_id, spot_id)
 );
 
 -- c. 旅行プランテーブル

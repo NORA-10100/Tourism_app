@@ -405,6 +405,12 @@ button, input, select { font: inherit; }
 |.spot-map { display:block; width:100%; height:220px; margin:12px 0 4px; border:0; border-radius:16px; }
 .map-open-link { display:block; margin:8px 4px 18px; color:#988d77; text-align:right; font-size:13px; text-decoration:none; }
 .detail-info { background:#fffaf6; border-color:#f1e9df; }
+.weather-forecast { margin:16px 0 20px; }
+.weather-forecast h2 { margin:0 0 10px; font-size:16px; }
+.weather-forecast-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(132px,1fr)); gap:8px; }
+.weather-forecast-day { display:flex; flex-direction:column; gap:5px; padding:12px; border:1px solid #f1e9df; border-radius:12px; background:#fffaf6; font-size:12px; }
+.weather-forecast-day time { font-weight:700; }
+.weather-condition { display:flex; align-items:center; gap:5px; min-height:24px; font-size:13px; }
 .trip-day { margin:18px 0; padding:16px; border:1px solid #f1e9df; border-radius:20px; background:#fffaf6; }
 .trip-day-title { margin:0 0 16px; font-size:18px; }
 .trip-timeline { display:grid; gap:12px; }
@@ -414,3 +420,34 @@ button, input, select { font: inherit; }
 .trip-event-card { display:grid; gap:5px; padding:14px; border:1px solid #f0e9e2; border-radius:16px; background:#fff; box-shadow:0 4px 12px #59351a0b; }
 .trip-event-card a { color:#30343a; font-weight:750; text-decoration:none; }
 .trip-event-card span,.trip-event-card p { margin:0; color:#8c8a85; font-size:13px; }
+.spot-recommendation-score {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 0.75rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.75rem;
+  background: #fff2e6;
+  color: #9c4c14;
+}
+
+.spot-recommendation-score strong {
+  font-size: 1.1rem;
+}
+
+.spot-recommendation-reasons {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+  color: #655f5a;
+  font-size: 0.9rem;
+}
+
+.spot-environment {
+  display: inline-block;
+  margin: 0.25rem 0;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: #f2f1ee;
+  color: #55504b;
+  font-size: 0.8rem;
+}

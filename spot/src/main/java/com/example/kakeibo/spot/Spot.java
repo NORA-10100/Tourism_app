@@ -31,6 +31,9 @@ public class Spot {
     @Column(name = "spot_type", nullable = false, length = 20)
     private String spotType;
 
+    @Column(name = "environment_type", nullable = false, length = 10)
+    private String environmentType;
+
     @Column(nullable = false, length = 50)
     private String area;
 
@@ -45,6 +48,12 @@ public class Spot {
 
     @Column(name = "access_info", length = 200)
     private String accessInfo;
+
+    @Column(length = 1000)
+    private String description;
+
+    @Column(name = "review_excerpt", length = 1000)
+    private String reviewExcerpt;
 
     @Column(name = "crowd_score")
     private Integer crowdScore;
@@ -68,6 +77,7 @@ public class Spot {
         this.name = name;
         this.category = category;
         this.spotType = "major";
+        this.environmentType = "outdoor";
         this.area = area;
         this.latitude = latitude;
         this.longitude = longitude;
@@ -86,6 +96,15 @@ public class Spot {
         this.spotType = "local".equals(spotType) ? "local" : "major";
     }
 
+    public Spot(String name, String category, String area, String spotType, String environmentType,
+            BigDecimal latitude, BigDecimal longitude, String businessHours, String accessInfo,
+            String description, String reviewExcerpt, Integer crowdScore, BigDecimal reviewScore) {
+        this(name, category, area, spotType, latitude, longitude, businessHours, accessInfo, crowdScore, reviewScore);
+        this.environmentType = "indoor".equals(environmentType) ? "indoor" : "outdoor";
+        this.description = description;
+        this.reviewExcerpt = reviewExcerpt;
+    }
+
     public Integer getId() {
         return id;
     }
@@ -99,6 +118,8 @@ public class Spot {
     }
 
     public String getSpotType() { return spotType; }
+
+    public String getEnvironmentType() { return environmentType; }
 
     public String getArea() {
         return area;
@@ -119,6 +140,10 @@ public class Spot {
     public String getAccessInfo() {
         return accessInfo;
     }
+
+    public String getDescription() { return description; }
+
+    public String getReviewExcerpt() { return reviewExcerpt; }
 
     public Integer getCrowdScore() {
         return crowdScore;
