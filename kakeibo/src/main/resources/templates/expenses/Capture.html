@@ -2,7 +2,7 @@
 <html lang="ja" xmlns:th="http://www.thymeleaf.org">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>レシート撮影 | Vita</title><link rel="stylesheet" th:href="@{/css/app.css}"></head>
 <body><div class="app-shell">
-  <header th:replace="~{fragments/common :: header('家計簿')}"></header>
+  <header th:replace="~{fragments/common :: header(#{nav.expenses})}"></header>
   <main class="page-content capture-page">
     <h1>レシートを記録</h1>
     <p class="notice">レシートを撮影するか、ギャラリーから画像を選んでください。</p>

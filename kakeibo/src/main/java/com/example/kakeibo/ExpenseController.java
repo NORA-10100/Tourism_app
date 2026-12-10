@@ -7,6 +7,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -70,12 +72,20 @@ public class ExpenseController {
 
     // メモ: 支出の検索・保存に使う部品です。
     private final ExpenseRepository repository;
+    private final MessageSource messages;
     private final ExchangeRateService exchangeRateService;
 
     // メモ: Spring から支出用リポジトリを受け取ります。
-    public ExpenseController(ExpenseRepository repository, ExchangeRateService exchangeRateService) {
+    public ExpenseController(ExpenseRepository repository, MessageSource messages,
+                             ExchangeRateService exchangeRateService) {
         this.repository = repository;
+        this.messages = messages;
         this.exchangeRateService = exchangeRateService;
+    }
+
+    private String categoryLabel(String category) {
+        String key = "expense.category." + category;
+        return messages.getMessage(key, null, category, LocaleContextHolder.getLocale());
     }
 
     // 一覧
@@ -83,6 +93,7 @@ public class ExpenseController {
     // メモ: ログイン中の利用者だけの支出一覧を表示します。
     public String list(Model model, HttpSession session) {
         model.addAttribute("expenses", repository.findByUserIdOrderByExpenseDateDesc(userId(session)));
+        model.addAttribute("categoryLabels", categoryLabels());
         return "expenses/List";
     }
 
@@ -116,6 +127,7 @@ public class ExpenseController {
         expense.setOriginalCurrency(defaultCurrency(SessionUser.language(session)));
         model.addAttribute("expense", expense);
         model.addAttribute("categories", CATEGORIES);
+        model.addAttribute("categoryLabels", categoryLabels());
         addCurrencyModel(model, session, expense);
         return "expenses/Form";
     }
@@ -127,6 +139,7 @@ public class ExpenseController {
         Expense expense = ownedExpense(id, session);
         model.addAttribute("expense", expense);
         model.addAttribute("categories", CATEGORIES);
+        model.addAttribute("categoryLabels", categoryLabels());
         addCurrencyModel(model, session, expense);
         return "expenses/Form";
     }
@@ -157,6 +170,7 @@ public class ExpenseController {
         }
         if (result.hasErrors()) {
             model.addAttribute("categories", CATEGORIES);
+            model.addAttribute("categoryLabels", categoryLabels());
             addCurrencyModel(model, session, expense);
             return "expenses/Form";
         }
@@ -198,7 +212,7 @@ public class ExpenseController {
         List<String> categoryLabels = new ArrayList<>();
         List<Double> categoryValues = new ArrayList<>();
         for (Map.Entry<String, BigDecimal> entry : categoryTotals.entrySet()) {
-            categoryLabels.add(entry.getKey());
+            categoryLabels.add(categoryLabel(entry.getKey()));
             categoryValues.add(entry.getValue().doubleValue());
         }
 
@@ -219,6 +233,14 @@ public class ExpenseController {
         model.addAttribute("totalAmount", totalAmount);
 
         return "expenses/Graph";
+    }
+
+    private Map<String, String> categoryLabels() {
+        Map<String, String> labels = new LinkedHashMap<>();
+        for (String category : CATEGORIES) {
+            labels.put(category, categoryLabel(category));
+        }
+        return labels;
     }
 
     private BigDecimal rateFor(String currency, String language) {
