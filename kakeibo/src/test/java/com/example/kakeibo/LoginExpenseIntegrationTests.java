@@ -45,6 +45,32 @@ class LoginExpenseIntegrationTests {
                 .andExpect(redirectedUrl("/home")).andReturn().getRequest().getSession(false);
     }
 
+    @Test
+    void currencyPageUsesSelectedLanguage() throws Exception {
+        String[][] translations = {
+            {"ja", "為替レートと通貨換算", "米ドル"},
+            {"en", "Exchange rates and conversion", "US dollar"},
+            {"zh-CN", "汇率与货币换算", "美元"},
+            {"zh-TW", "匯率與貨幣換算", "美元"},
+            {"ko", "환율 및 통화 변환", "미국 달러"}
+        };
+
+        for (String[] translation : translations) {
+            MockHttpSession session = new MockHttpSession();
+            session.setAttribute("loggedIn", true);
+
+            mvc.perform(post("/language").session(session).with(csrf())
+                    .param("language", translation[0]))
+                    .andExpect(redirectedUrl("/home"));
+            mvc.perform(get("/currency").session(session))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString(
+                            "lang=\"" + translation[0] + "\"")))
+                    .andExpect(content().string(containsString(translation[1])))
+                    .andExpect(content().string(containsString(translation[2])));
+        }
+    }
+
     // メモ: 登録・ログイン・支出の分離・編集・削除権限を確認します。
     @Test
     void registrationLoginAndExpensesAreIntegratedAndIsolated() throws Exception {
