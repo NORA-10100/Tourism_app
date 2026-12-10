@@ -21,7 +21,9 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import com.example.kakeibo.service.CurrencyConversionService;
+import com.example.currency.ExchangeRateService;
+import com.example.currency.RateSnapshot;
+import com.example.kakeibo.common.SessionUser;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -34,13 +36,13 @@ public class ReceiptController {
 
     private final ReceiptOcrService ocrService;
     private final ExpenseRepository repository;
-    private final CurrencyConversionService conversionService;
+    private final ExchangeRateService exchangeRateService;
 
     public ReceiptController(ReceiptOcrService ocrService, ExpenseRepository repository,
-            CurrencyConversionService conversionService) {
+            ExchangeRateService exchangeRateService) {
         this.ocrService = ocrService;
         this.repository = repository;
-        this.conversionService = conversionService;
+        this.exchangeRateService = exchangeRateService;
     }
 
     private static String userId(HttpSession session) {
@@ -54,7 +56,11 @@ public class ReceiptController {
             return "redirect:/login";
         }
         model.addAttribute("categories", ExpenseController.CATEGORIES);
-        model.addAttribute("rates", conversionService.rates());
+        Map<String, BigDecimal> rates = new java.util.LinkedHashMap<>();
+        exchangeRateService.snapshot(SessionUser.language(session)).rates().stream()
+                .filter(rate -> List.of("USD", "CNY", "KRW").contains(rate.code()))
+                .forEach(rate -> rates.put(rate.code(), rate.rate()));
+        model.addAttribute("rates", rates);
         return "receipts/scan";
     }
 
@@ -201,8 +207,18 @@ public class ReceiptController {
             resolvedOriginalAmount = amountJpy;
         }
         BigDecimal yenAmount;
+        BigDecimal appliedRate;
         try {
-            yenAmount = conversionService.toYen(resolvedOriginalAmount, resolvedCurrency);
+            appliedRate = "JPY".equals(resolvedCurrency) ? BigDecimal.ONE
+                    : exchangeRateService.snapshot(SessionUser.language(session)).rates().stream()
+                    .filter(rate -> rate.code().equals(resolvedCurrency))
+                    .map(RateSnapshot.RateView::rate).findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("対応していない通貨です。"));
+            if (resolvedOriginalAmount == null || resolvedOriginalAmount.signum() < 0) {
+                throw new IllegalArgumentException("金額を確認してください。");
+            }
+            yenAmount = resolvedOriginalAmount.multiply(appliedRate)
+                    .setScale(0, java.math.RoundingMode.HALF_UP);
         } catch (IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("error", "通貨または金額を確認してください。");
             return "redirect:/receipts/scan";
@@ -230,6 +246,7 @@ public class ReceiptController {
         expense.setAmountJpy(yenAmount);
         expense.setExpenseDate(expenseDate);
         expense.setCategory(trimmedCategory);
+        expense.setExchangeRateToJpy(appliedRate);
 
         // 外貨のレシートは元通貨・元金額も残す（円換算は為替機能側の担当）
         if (!"JPY".equals(resolvedCurrency)) {

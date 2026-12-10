@@ -20,7 +20,9 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import jakarta.validation.Valid;
-import com.example.kakeibo.service.CurrencyConversionService;
+import com.example.currency.ExchangeRateService;
+import com.example.currency.RateSnapshot;
+import com.example.kakeibo.common.SessionUser;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.InitBinder;
@@ -36,6 +38,8 @@ import org.springframework.http.HttpStatus;
 // メモ: 支出画面の表示、登録、編集、集計を受け持ちます。
 public class ExpenseController {
 
+    private static final List<String> EXPENSE_CURRENCIES = List.of("USD", "CNY", "KRW");
+
     // メモ: セッションからログイン中の利用者番号を読み取ります。
     private String userId(HttpSession session) {
         return (String) session.getAttribute("expenseUserId");
@@ -44,7 +48,7 @@ public class ExpenseController {
     @InitBinder("expense")
     // メモ: 画面から利用者番号や登録日時を書き換えられないようにします。
     public void bindExpense(WebDataBinder binder) {
-        binder.setDisallowedFields("userId", "createdAt");
+        binder.setDisallowedFields("userId", "createdAt", "exchangeRateToJpy");
     }
 
     @ModelAttribute("expense")
@@ -66,12 +70,12 @@ public class ExpenseController {
 
     // メモ: 支出の検索・保存に使う部品です。
     private final ExpenseRepository repository;
-    private final CurrencyConversionService conversionService;
+    private final ExchangeRateService exchangeRateService;
 
     // メモ: Spring から支出用リポジトリを受け取ります。
-    public ExpenseController(ExpenseRepository repository, CurrencyConversionService conversionService) {
+    public ExpenseController(ExpenseRepository repository, ExchangeRateService exchangeRateService) {
         this.repository = repository;
-        this.conversionService = conversionService;
+        this.exchangeRateService = exchangeRateService;
     }
 
     // 一覧
@@ -109,9 +113,10 @@ public class ExpenseController {
         Expense expense = new Expense();
         expense.setUserId(userId(session));
         expense.setExpenseDate(LocalDate.now());
+        expense.setOriginalCurrency(defaultCurrency(SessionUser.language(session)));
         model.addAttribute("expense", expense);
         model.addAttribute("categories", CATEGORIES);
-        model.addAttribute("rates", conversionService.rates());
+        addCurrencyModel(model, session, expense);
         return "expenses/Form";
     }
 
@@ -122,7 +127,7 @@ public class ExpenseController {
         Expense expense = ownedExpense(id, session);
         model.addAttribute("expense", expense);
         model.addAttribute("categories", CATEGORIES);
-        model.addAttribute("rates", conversionService.rates());
+        addCurrencyModel(model, session, expense);
         return "expenses/Form";
     }
 
@@ -131,25 +136,28 @@ public class ExpenseController {
     // メモ: 入力を検査し、新規登録または所有者確認後の更新を行います。
     public String save(@Valid @ModelAttribute("expense") Expense expense,
                        BindingResult result, Model model, HttpSession session) {
-        if (expense.getId() != null) {
-            ownedExpense(expense.getId(), session);
-        }
+        Expense previous = expense.getId() == null ? null : ownedExpense(expense.getId(), session);
         try {
-            String currency = expense.getOriginalCurrency();
-            if (expense.getOriginalAmount() != null) {
-                expense.setAmountJpy(conversionService.toYen(expense.getOriginalAmount(), currency));
-                if (currency == null || "JPY".equalsIgnoreCase(currency)) {
-                    expense.setOriginalAmount(null);
-                }
-            } else if (currency != null && !currency.isBlank() && !"JPY".equalsIgnoreCase(currency)) {
+            String currency = expense.getOriginalCurrency() == null ? "JPY" : expense.getOriginalCurrency().trim().toUpperCase(java.util.Locale.ROOT);
+            if (expense.getOriginalAmount() == null && "JPY".equals(currency)) {
+                expense.setOriginalAmount(expense.getAmountJpy());
+            }
+            if (expense.getOriginalAmount() == null) {
                 result.rejectValue("originalAmount", "required", "外貨の金額を入力してください。");
+            } else {
+                BigDecimal rate = previous != null && currency.equalsIgnoreCase(previous.getOriginalCurrency())
+                        && previous.getExchangeRateToJpy() != null
+                        ? previous.getExchangeRateToJpy() : rateFor(currency, SessionUser.language(session));
+                expense.setOriginalCurrency(currency);
+                expense.setExchangeRateToJpy(rate);
+                expense.setAmountJpy(expense.getOriginalAmount().multiply(rate).setScale(0, java.math.RoundingMode.HALF_UP));
             }
         } catch (IllegalArgumentException e) {
             result.rejectValue("originalCurrency", "invalid", e.getMessage());
         }
         if (result.hasErrors()) {
             model.addAttribute("categories", CATEGORIES);
-            model.addAttribute("rates", conversionService.rates());
+            addCurrencyModel(model, session, expense);
             return "expenses/Form";
         }
         repository.save(expense);
@@ -195,7 +203,15 @@ public class ExpenseController {
         }
 
         model.addAttribute("expenses", expenses);
-        model.addAttribute("rates", conversionService.rates());
+        RateSnapshot snapshot = exchangeRateService.snapshot(SessionUser.language(session));
+        Map<String, BigDecimal> rates = new LinkedHashMap<>();
+        snapshot.rates().stream().filter(rate -> EXPENSE_CURRENCIES.contains(rate.code()))
+                .forEach(rate -> rates.put(rate.code(), rate.rate()));
+        String defaultCurrency = defaultCurrency(SessionUser.language(session));
+        model.addAttribute("rates", rates);
+        model.addAttribute("defaultCurrency", defaultCurrency);
+        model.addAttribute("displayCurrency", defaultCurrency);
+        model.addAttribute("displayTotal", "JPY".equals(defaultCurrency) ? totalAmount : totalAmount.divide(rates.get(defaultCurrency), 2, java.math.RoundingMode.HALF_UP));
         model.addAttribute("dailyLabels", dailyLabels);
         model.addAttribute("dailyValues", dailyValues);
         model.addAttribute("categoryLabels", categoryLabels);
@@ -203,6 +219,35 @@ public class ExpenseController {
         model.addAttribute("totalAmount", totalAmount);
 
         return "expenses/Graph";
+    }
+
+    private BigDecimal rateFor(String currency, String language) {
+        if ("JPY".equals(currency)) return BigDecimal.ONE;
+        return exchangeRateService.snapshot(language).rates().stream()
+                .filter(rate -> rate.code().equals(currency)).map(RateSnapshot.RateView::rate)
+                .findFirst().orElseThrow(() -> new IllegalArgumentException("対応していない通貨です。"));
+    }
+
+    private void addCurrencyModel(Model model, HttpSession session, Expense expense) {
+        RateSnapshot snapshot = exchangeRateService.snapshot(SessionUser.language(session));
+        Map<String, BigDecimal> rates = new LinkedHashMap<>();
+        snapshot.rates().stream().filter(rate -> EXPENSE_CURRENCIES.contains(rate.code()))
+                .forEach(rate -> rates.put(rate.code(), rate.rate()));
+        String language = SessionUser.language(session);
+        String defaultCurrency = defaultCurrency(language);
+        model.addAttribute("rates", rates);
+        model.addAttribute("defaultCurrency", defaultCurrency);
+        model.addAttribute("exchangeRate", expense.getExchangeRateToJpy() != null
+                ? expense.getExchangeRateToJpy() : rates.getOrDefault(expense.getOriginalCurrency(), BigDecimal.ONE));
+    }
+
+    private static String defaultCurrency(String language) {
+        return switch (language) {
+            case "ko" -> "KRW";
+            case "zh-CN", "zh-TW" -> "CNY";
+            case "en" -> "USD";
+            default -> "JPY";
+        };
     }
 
     // 支出の削除（重複登録した支出を編集画面から削除できるようにする）
