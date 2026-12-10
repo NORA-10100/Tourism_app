@@ -16,6 +16,7 @@ CREATE TABLE spots (
     id             NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name           VARCHAR2(400) NOT NULL,
     category       VARCHAR2(20)  NOT NULL,
+    spot_type      VARCHAR2(20)  DEFAULT 'major' NOT NULL,
     area           VARCHAR2(50)  NOT NULL,
     latitude       NUMBER(9,6)   NOT NULL,
     longitude      NUMBER(9,6)   NOT NULL,

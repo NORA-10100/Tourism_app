@@ -9,9 +9,10 @@
   <main class="page-content">
     <h1 th:text="${expense.id == null ? '支出を入力' : '支出を確認・編集'}">支出を入力</h1>
     <p class="notice" th:if="${receiptMessage}" th:text="${receiptMessage}"></p>
+    <p class="auth-message error" th:if="${receiptError}" th:text="${receiptError}"></p>
     <p class="notice">内容を入力して「保存」を押してください。保存後、支出グラフを表示します。</p>
     <form class="form-panel" th:action="@{/expenses}" th:object="${expense}" method="post">
-      <input type="hidden" th:field="*{id}"><input type="hidden" th:field="*{userId}">
+      <input type="hidden" th:field="*{id}">
       <label class="form-field">支出日<input type="date" th:field="*{expenseDate}" required><span class="field-error" th:if="${#fields.hasErrors('expenseDate')}" th:errors="*{expenseDate}"></span></label>
       <label class="form-field">品目名<input type="text" maxlength="50" th:field="*{itemName}" required><span class="field-error" th:if="${#fields.hasErrors('itemName')}" th:errors="*{itemName}"></span></label>
       <label class="form-field">通貨<select th:field="*{originalCurrency}" id="currency"><option value="JPY">JPY（円）</option><option th:each="rate : ${rates}" th:value="${rate.key}" th:text="${rate.key}"></option></select></label>
@@ -19,6 +20,12 @@
       <label class="form-field">円換算後<input type="number" step="1" th:field="*{amountJpy}" id="amountJpy" readonly required><span class="field-error" th:if="${#fields.hasErrors('amountJpy')}" th:errors="*{amountJpy}"></span><small id="conversion-note">為替画面と同じ見本レートで換算します。</small></label>
       <label class="form-field">カテゴリ<select th:field="*{category}" required><option value="" disabled>選択してください</option><option th:each="category : ${categories}" th:value="${category}" th:text="${category}"></option></select></label>
       <div class="form-actions"><button class="primary-action" type="submit">保存してグラフを見る</button><a class="secondary-action" th:href="@{/expenses}">一覧へ戻る</a></div>
+    </form>
+    <form class="delete-panel" th:if="${expense.id != null}"
+          th:action="@{/expenses/{id}/delete(id=${expense.id})}" method="post"
+          onsubmit="return confirm('この支出を削除しますか？この操作は元に戻せません。');">
+      <p class="delete-note">誤って重複して登録した場合は、この支出を削除できます。</p>
+      <button class="danger-action" type="submit">この支出を削除</button>
     </form>
   </main>
   <nav th:replace="~{fragments/common :: nav('expenses')}"></nav>
