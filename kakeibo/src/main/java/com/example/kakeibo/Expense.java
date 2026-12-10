@@ -75,6 +75,10 @@ public class Expense {
     @Column(name = "original_amount", precision = 10, scale = 2)
     private BigDecimal originalAmount;
 
+    // 登録・更新時に適用した円/外貨レート。後日の再表示・編集で固定する。
+    @Column(name = "exchange_rate_to_jpy", precision = 10, scale = 4)
+    private BigDecimal exchangeRateToJpy;
+
     // 登録日時 DATETIME DEFAULT NOW()：DB側に任せるので、Javaからは書き込まない
     // メモ: 登録日時はデータベースが管理し、Javaからは変更しません。
     @Column(name = "created_at", insertable = false, updatable = false)
@@ -104,6 +108,8 @@ public class Expense {
 
     public BigDecimal getOriginalAmount() { return originalAmount; }
     public void setOriginalAmount(BigDecimal originalAmount) { this.originalAmount = originalAmount; }
+    public BigDecimal getExchangeRateToJpy() { return exchangeRateToJpy; }
+    public void setExchangeRateToJpy(BigDecimal exchangeRateToJpy) { this.exchangeRateToJpy = exchangeRateToJpy; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
 }

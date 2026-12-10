@@ -80,6 +80,7 @@ CREATE TABLE expenses (
     expense_date      DATE          NOT NULL,
     original_currency VARCHAR2(3)   DEFAULT 'JPY',
     original_amount   NUMBER(10,2),
+    exchange_rate_to_jpy NUMBER(10,4),
     created_at        TIMESTAMP     DEFAULT SYSTIMESTAMP
 );
 

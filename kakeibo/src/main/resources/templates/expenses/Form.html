@@ -14,12 +14,10 @@
       <input type="hidden" th:field="*{id}">
       <label class="form-field"><span th:text="#{expense.form.date}">支出日</span><input type="date" th:field="*{expenseDate}" required><span class="field-error" th:if="${#fields.hasErrors('expenseDate')}" th:errors="*{expenseDate}"></span></label>
       <label class="form-field"><span th:text="#{expense.form.item}">品目名</span><input type="text" maxlength="50" th:field="*{itemName}" required><span class="field-error" th:if="${#fields.hasErrors('itemName')}" th:errors="*{itemName}"></span></label>
-      <label class="form-field"><span th:text="#{expense.form.amount}">金額（円）</span><input type="number" min="0.01" step="0.01" th:field="*{amountJpy}" required><span class="field-error" th:if="${#fields.hasErrors('amountJpy')}" th:errors="*{amountJpy}"></span></label>
+      <label class="form-field"><span th:text="#{expense.form.currency}">通貨</span><select th:field="*{originalCurrency}" id="currency"><option value="JPY">JPY（円）</option><option th:each="rate : ${rates}" th:value="${rate.key}" th:text="${rate.key}"></option></select></label>
+      <label class="form-field"><span th:text="#{expense.form.foreign.amount}">外貨の金額</span><input type="number" min="0.01" step="0.01" th:field="*{originalAmount}" id="originalAmount" required><span class="field-error" th:if="${#fields.hasErrors('originalAmount')}" th:errors="*{originalAmount}"></span></label>
+      <label class="form-field"><span th:text="#{expense.form.amount}">円換算後</span><input type="number" step="1" th:field="*{amountJpy}" id="amountJpy" readonly required><span class="field-error" th:if="${#fields.hasErrors('amountJpy')}" th:errors="*{amountJpy}"></span><small id="conversion-note" th:text="#{expense.form.conversion.note}">為替画面と同じ見本レートで換算します。</small></label>
       <label class="form-field"><span th:text="#{expense.form.category}">カテゴリ</span><select th:field="*{category}" required><option value="" disabled th:text="#{expense.form.category.select}">選択してください</option><option th:each="category : ${categories}" th:value="${category}" th:text="${categoryLabels.get(category)}"></option></select></label>
-      <details class="optional-fields"><summary th:text="#{expense.form.foreign.summary}">外貨情報（任意）</summary>
-        <label class="form-field"><span th:text="#{expense.form.foreign.currency}">通貨コード</span><input type="text" maxlength="3" th:field="*{originalCurrency}"></label>
-        <label class="form-field"><span th:text="#{expense.form.foreign.amount}">外貨の金額</span><input type="number" min="0" step="0.01" th:field="*{originalAmount}"></label>
-      </details>
       <div class="form-actions"><button class="primary-action" type="submit" th:text="#{expense.form.save}">保存してグラフを見る</button><a class="secondary-action" th:href="@{/expenses}" th:text="#{expense.form.back}">一覧へ戻る</a></div>
     </form>
     <form class="delete-panel" th:if="${expense.id != null}"
@@ -30,5 +28,30 @@
     </form>
   </main>
   <nav th:replace="~{fragments/common :: nav('expenses')}"></nav>
-</div></body>
+</div>
+<script th:inline="javascript">
+  const rates = /*[[${rates}]]*/ {};
+  const savedRate = /*[[${exchangeRate}]]*/ 1;
+  const initialCurrency = /*[[${expense.originalCurrency}]]*/ 'JPY';
+  const amountInput = document.getElementById('originalAmount');
+  const currencyInput = document.getElementById('currency');
+  const yenInput = document.getElementById('amountJpy');
+  const jpyConversionNote = /*[[#{expense.form.conversion.jpy}]]*/ '入力した円金額を合計に使用します。';
+  const foreignConversionNote = /*[[#{expense.form.conversion.foreign}]]*/ '1 {0} = {1} 円で換算します。';
+  function updateYen() {
+    const amount = Number(amountInput.value);
+    const currency = currencyInput.value || 'JPY';
+    const rate = currency === initialCurrency && Number(savedRate) > 0
+      ? Number(savedRate) : (currency === 'JPY' ? 1 : Number(rates[currency]));
+    yenInput.value = Number.isFinite(amount) && rate ? Math.round(amount * rate) : '';
+    document.getElementById('conversion-note').textContent = currency === 'JPY'
+      ? jpyConversionNote
+      : foreignConversionNote.replace('{0}', currency).replace('{1}', rate);
+  }
+  amountInput.addEventListener('input', updateYen);
+  currencyInput.addEventListener('change', updateYen);
+  if (!amountInput.value && yenInput.value) amountInput.value = yenInput.value;
+  updateYen();
+</script>
+</body>
 </html>

@@ -17,6 +17,7 @@
         <h2 th:text="${expense.itemName}">品目名</h2>
         <span class="category-badge" th:text="${categoryLabels[expense.category] ?: expense.category}">カテゴリ</span>
         <a class="text-action" th:href="@{/expenses/{id}/edit(id=${expense.id})}" th:text="#{expense.list.edit}">内容を確認・編集</a>
+        <small th:if="${expense.originalCurrency != null and expense.originalCurrency != 'JPY' and expense.originalAmount != null}" th:text="|${expense.originalAmount} ${expense.originalCurrency}|">100 USD</small>
       </article>
     </section>
     <a class="secondary-action" th:href="@{/expenses/graph}" th:text="#{expense.list.graph}">支出グラフを見る</a>

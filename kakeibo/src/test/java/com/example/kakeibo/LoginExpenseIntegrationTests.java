@@ -145,12 +145,10 @@ class LoginExpenseIntegrationTests {
         mvc.perform(get("/expenses/graph").session(alice)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Expense graph")))
                 .andExpect(content().string(containsString("Total amount")))
-                .andExpect(content().string(containsString("Meals")))
                 .andExpect(content().string(containsString("Expense management")));
         mvc.perform(get("/expenses").session(alice)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Expense list")))
-                .andExpect(content().string(containsString("Add an expense")))
-                .andExpect(content().string(containsString("Meals")));
+                .andExpect(content().string(containsString("Add an expense")));
         mvc.perform(get("/expenses/capture").session(alice)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("レシートを撮影する")));
         mvc.perform(get("/receipts/scan").session(alice)).andExpect(status().isOk())
@@ -160,6 +158,9 @@ class LoginExpenseIntegrationTests {
                 .andExpect(content().string(containsString("class=\"bottom-nav\"")))
                 .andExpect(content().string(containsString("Back to expense management")))
                 .andExpect(content().string(containsString("Expense management")))
+                .andExpect(content().string(containsString("id=\"dropzone\"")))
+                .andExpect(content().string(containsString("id=\"preview\"")))
+                .andExpect(content().string(containsString("id=\"scan-form\"")))
                 .andExpect(content().string(containsString("手入力で登録")));
         mvc.perform(multipart("/expenses/capture").file(new MockMultipartFile(
                 "receipt", "receipt.jpg", "image/jpeg", new byte[] { 1, 2, 3 }))
@@ -176,7 +177,8 @@ class LoginExpenseIntegrationTests {
                 (String) alice.getAttribute("expenseUserId")).get(0);
         assertNotEquals("forged-user", expense.getUserId());
         mvc.perform(get("/expenses").session(alice)).andExpect(status().isOk())
-                .andExpect(content().string(containsString("ソーキそば")));
+                .andExpect(content().string(containsString("ソーキそば")))
+                .andExpect(content().string(containsString("Meals")));
         mvc.perform(get("/expenses/" + expense.getId() + "/edit").session(alice))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Delete this expense")));
@@ -275,9 +277,9 @@ class LoginExpenseIntegrationTests {
 
         mvc.perform(get("/receipts/scan").session(session))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("/css/app.css")))
-                .andExpect(content().string(containsString("href=\"/home\"")))
-                .andExpect(content().string(containsString("class=\"bottom-nav\"")))
+                .andExpect(content().string(containsString("/css/receipt.css")))
+                .andExpect(content().string(containsString("class=\"app-shell\"")))
+                .andExpect(content().string(containsString("id=\"dropzone\"")))
                 .andExpect(content().string(containsString("/api/receipts/scan")))
                 .andExpect(content().string(containsString("action=\"/receipts/save\"")));
         mvc.perform(get("/expenses/capture").session(session))
