@@ -9,7 +9,7 @@
   <header th:replace="~{fragments/common :: header('支出グラフ')}"></header>
   <main class="page-content">
     <h1>支出グラフ</h1>
-    <section class="summary-card"><span>合計金額</span><strong><span th:text="${#numbers.formatDecimal(totalAmount, 1, 'COMMA', 0, 'POINT')}">0</span> 円</strong></section>
+    <section class="summary-card"><label for="totalCurrency">合計金額</label><select id="totalCurrency" th:data-total-jpy="${totalAmount}"><option value="JPY">JPY</option><option th:each="rate : ${rates}" th:value="${rate.key}" th:text="${rate.key}" th:selected="${rate.key == displayCurrency}"></option></select><strong><span id="displayTotal" th:text="${#numbers.formatDecimal(displayTotal, 1, 'COMMA', 0, 'POINT')}">0</span> <span id="displayCurrency" th:text="${displayCurrency}">JPY</span></strong></section>
     <div class="chart-tabs"><button type="button" class="chart-tab is-selected" id="dailyTab">日別</button><button type="button" class="chart-tab" id="categoryTab">カテゴリ別</button></div>
     <section class="chart-panel" id="dailyPanel"><h2>日別の支出</h2><canvas id="dailyChart" aria-label="日別支出グラフ"></canvas></section>
     <section class="chart-panel" id="categoryPanel" hidden><h2>カテゴリ別の支出</h2><canvas id="categoryChart" aria-label="カテゴリ別支出グラフ"></canvas></section>
@@ -24,6 +24,19 @@
   const totalsByDay = /*[[${dailyValues}]]*/ [];
   const labelsByCategory = /*[[${categoryLabels}]]*/ [];
   const totalsByCategory = /*[[${categoryValues}]]*/ [];
+  const rates = /*[[${rates}]]*/ {};
+  const totalCurrency = document.getElementById('totalCurrency');
+  totalCurrency.value = /*[[${displayCurrency}]]*/ 'JPY';
+  totalCurrency.addEventListener('change', () => {
+    const code = totalCurrency.value;
+    const yen = Number(totalCurrency.dataset.totalJpy);
+    const rate = code === 'JPY' ? 1 : Number(rates[code]);
+    const fractionDigits = code === 'KRW' ? 0 : 2;
+    document.getElementById('displayTotal').textContent = new Intl.NumberFormat(undefined, {
+      minimumFractionDigits: 0, maximumFractionDigits: fractionDigits
+    }).format(code === 'JPY' ? yen : yen / rate);
+    document.getElementById('displayCurrency').textContent = code;
+  });
   const dailyPanel = document.getElementById('dailyPanel');
   const categoryPanel = document.getElementById('categoryPanel');
   const dailyTab = document.getElementById('dailyTab');

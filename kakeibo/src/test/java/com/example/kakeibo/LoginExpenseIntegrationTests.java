@@ -143,11 +143,10 @@ class LoginExpenseIntegrationTests {
         mvc.perform(get("/expenses/capture").session(alice)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("レシートを撮影する")));
         mvc.perform(get("/receipts/scan").session(alice)).andExpect(status().isOk())
-                .andExpect(content().string(containsString("camera-btn")))
-                .andExpect(content().string(containsString("gallery-btn")))
-                .andExpect(content().string(containsString("class=\"app-shell\"")))
-                .andExpect(content().string(containsString("class=\"bottom-nav\"")))
-                .andExpect(content().string(containsString("手入力で登録")));
+                .andExpect(content().string(containsString("id=\"dropzone\"")))
+                .andExpect(content().string(containsString("id=\"preview\"")))
+                .andExpect(content().string(containsString("id=\"scan-form\"")))
+                .andExpect(content().string(containsString("この内容で家計簿に登録")));
         mvc.perform(multipart("/expenses/capture").file(new MockMultipartFile(
                 "receipt", "receipt.jpg", "image/jpeg", new byte[] { 1, 2, 3 }))
                 .session(alice).with(csrf()))
@@ -262,9 +261,9 @@ class LoginExpenseIntegrationTests {
 
         mvc.perform(get("/receipts/scan").session(session))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("/css/app.css")))
-                .andExpect(content().string(containsString("href=\"/home\"")))
-                .andExpect(content().string(containsString("class=\"bottom-nav\"")))
+                .andExpect(content().string(containsString("/css/receipt.css")))
+                .andExpect(content().string(containsString("class=\"receipt-shell\"")))
+                .andExpect(content().string(containsString("id=\"dropzone\"")))
                 .andExpect(content().string(containsString("/api/receipts/scan")))
                 .andExpect(content().string(containsString("action=\"/receipts/save\"")));
         mvc.perform(get("/expenses/capture").session(session))
