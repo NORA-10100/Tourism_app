@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.stereotype.Controller;
+import org.springframework.context.MessageSource;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,6 +24,7 @@ import jakarta.validation.Valid;
 import com.example.currency.ExchangeRateService;
 import com.example.currency.RateSnapshot;
 import com.example.kakeibo.common.SessionUser;
+import com.example.kakeibo.language.LanguageSupport;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.InitBinder;
@@ -71,11 +73,14 @@ public class ExpenseController {
     // メモ: 支出の検索・保存に使う部品です。
     private final ExpenseRepository repository;
     private final ExchangeRateService exchangeRateService;
+    private final MessageSource messageSource;
 
     // メモ: Spring から支出用リポジトリを受け取ります。
-    public ExpenseController(ExpenseRepository repository, ExchangeRateService exchangeRateService) {
+    public ExpenseController(ExpenseRepository repository, ExchangeRateService exchangeRateService,
+            MessageSource messageSource) {
         this.repository = repository;
         this.exchangeRateService = exchangeRateService;
+        this.messageSource = messageSource;
     }
 
     // 一覧
@@ -236,6 +241,12 @@ public class ExpenseController {
         String language = SessionUser.language(session);
         String defaultCurrency = defaultCurrency(language);
         model.addAttribute("rates", rates);
+        List<Map<String, String>> currencyOptions = new ArrayList<>();
+        currencyOptions.add(Map.of("code", "JPY", "name",
+                messageSource.getMessage("currency.name.JPY", null, LanguageSupport.toLocale(language))));
+        snapshot.rates().stream().filter(rate -> EXPENSE_CURRENCIES.contains(rate.code()))
+                .forEach(rate -> currencyOptions.add(Map.of("code", rate.code(), "name", rate.name())));
+        model.addAttribute("currencyOptions", currencyOptions);
         model.addAttribute("defaultCurrency", defaultCurrency);
         model.addAttribute("exchangeRate", expense.getExchangeRateToJpy() != null
                 ? expense.getExchangeRateToJpy() : rates.getOrDefault(expense.getOriginalCurrency(), BigDecimal.ONE));
