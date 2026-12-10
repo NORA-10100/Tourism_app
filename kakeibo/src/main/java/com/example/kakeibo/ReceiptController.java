@@ -21,6 +21,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import com.example.kakeibo.service.CurrencyConversionService;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -33,10 +34,13 @@ public class ReceiptController {
 
     private final ReceiptOcrService ocrService;
     private final ExpenseRepository repository;
+    private final CurrencyConversionService conversionService;
 
-    public ReceiptController(ReceiptOcrService ocrService, ExpenseRepository repository) {
+    public ReceiptController(ReceiptOcrService ocrService, ExpenseRepository repository,
+            CurrencyConversionService conversionService) {
         this.ocrService = ocrService;
         this.repository = repository;
+        this.conversionService = conversionService;
     }
 
     private static String userId(HttpSession session) {
@@ -50,6 +54,7 @@ public class ReceiptController {
             return "redirect:/login";
         }
         model.addAttribute("categories", ExpenseController.CATEGORIES);
+        model.addAttribute("rates", conversionService.rates());
         return "receipts/scan";
     }
 
@@ -189,11 +194,24 @@ public class ReceiptController {
             redirectAttributes.addFlashAttribute("error", "品目名は50文字以内で入力してください。");
             return "redirect:/receipts/scan";
         }
-        if (amountJpy == null || amountJpy.signum() <= 0) {
+        String resolvedCurrency = currency == null || currency.isBlank()
+                ? "JPY" : currency.trim().toUpperCase(Locale.ROOT);
+        BigDecimal resolvedOriginalAmount = originalAmount;
+        if (resolvedOriginalAmount == null && "JPY".equals(resolvedCurrency)) {
+            resolvedOriginalAmount = amountJpy;
+        }
+        BigDecimal yenAmount;
+        try {
+            yenAmount = conversionService.toYen(resolvedOriginalAmount, resolvedCurrency);
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("error", "通貨または金額を確認してください。");
+            return "redirect:/receipts/scan";
+        }
+        if (yenAmount.signum() <= 0) {
             redirectAttributes.addFlashAttribute("error", "金額は0より大きい数値を入力してください。");
             return "redirect:/receipts/scan";
         }
-        if (amountJpy.scale() > 2 || amountJpy.precision() > 10) {
+        if (yenAmount.scale() > 2 || yenAmount.precision() > 10) {
             redirectAttributes.addFlashAttribute("error", "金額の形式を確認してください。");
             return "redirect:/receipts/scan";
         }
@@ -209,18 +227,16 @@ public class ReceiptController {
         Expense expense = new Expense();
         expense.setUserId(userId);
         expense.setItemName(trimmedItemName);
-        expense.setAmountJpy(amountJpy);
+        expense.setAmountJpy(yenAmount);
         expense.setExpenseDate(expenseDate);
         expense.setCategory(trimmedCategory);
 
         // 外貨のレシートは元通貨・元金額も残す（円換算は為替機能側の担当）
-        if (currency != null && !currency.isBlank() && !"JPY".equalsIgnoreCase(currency)) {
-            String originalCurrency = currency.trim().toUpperCase(Locale.ROOT);
-            if (originalCurrency.length() <= 3) {
-                expense.setOriginalCurrency(originalCurrency);
-                expense.setOriginalAmount(originalAmount != null && originalAmount.signum() > 0
-                        ? originalAmount : amountJpy);
-            }
+        if (!"JPY".equals(resolvedCurrency)) {
+            expense.setOriginalCurrency(resolvedCurrency);
+            expense.setOriginalAmount(resolvedOriginalAmount);
+        } else {
+            expense.setOriginalCurrency("JPY");
         }
 
         repository.save(expense);
