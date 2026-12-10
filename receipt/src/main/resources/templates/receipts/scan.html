@@ -15,7 +15,7 @@
   <div class="app-shell">
     <header th:replace="~{fragments/common :: header(#{nav.expenses})}"></header>
     <main class="page-content receipt-page">
-      <a class="back-text" th:href="@{/expenses}">家計簿に戻る</a>
+      <a class="back-text" th:href="@{/expenses}" th:text="#{receipt.back.expenses}">支出管理に戻る</a>
       <h1>レシートを読み取る</h1>
       <p class="notice">レシートを撮影するか画像を選ぶと、合計金額・品目・日付を自動で読み取ります。</p>
 
@@ -82,7 +82,7 @@
         <input type="hidden" id="originalAmount" name="originalAmount">
 
         <p class="hint">読み取り結果は保存前に手で修正できます。</p>
-        <button class="primary-action" type="submit">この内容で家計簿に登録</button>
+        <button class="primary-action" type="submit" th:text="#{receipt.save.expenses}">この内容で支出管理に登録</button>
         <button class="secondary-action" type="button" id="rescan-btn">別のレシートを読み取る</button>
         </form>
       </section>

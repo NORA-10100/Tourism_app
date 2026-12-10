@@ -113,7 +113,7 @@ class LoginExpenseIntegrationTests {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("旅行プラン")));
         mvc.perform(get("/mypage").session(alice)).andExpect(status().isOk())
-                .andExpect(content().string(containsString("家計簿データ")));
+                .andExpect(content().string(containsString("支出管理データ")));
         mvc.perform(get("/currency").session(alice)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("為替レートと通貨換算")))
                 .andExpect(content().string(containsString("id=\"fx-swap\"")))
@@ -137,9 +137,20 @@ class LoginExpenseIntegrationTests {
                 .andExpect(content().string(containsString("auth-panel")));
         mvc.perform(post("/language").session(alice).with(csrf()).param("language", "en"))
                 .andExpect(redirectedUrl("/home"));
+        mvc.perform(get("/expenses/new").session(alice)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Add an expense")))
+                .andExpect(content().string(containsString("Expense date")))
+                .andExpect(content().string(containsString("Meals")))
+                .andExpect(content().string(containsString("Save and view graph")));
         mvc.perform(get("/expenses/graph").session(alice)).andExpect(status().isOk())
-                .andExpect(content().string(containsString("支出グラフ")))
-                .andExpect(content().string(containsString("Budget")));
+                .andExpect(content().string(containsString("Expense graph")))
+                .andExpect(content().string(containsString("Total amount")))
+                .andExpect(content().string(containsString("Meals")))
+                .andExpect(content().string(containsString("Expense management")));
+        mvc.perform(get("/expenses").session(alice)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Expense list")))
+                .andExpect(content().string(containsString("Add an expense")))
+                .andExpect(content().string(containsString("Meals")));
         mvc.perform(get("/expenses/capture").session(alice)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("レシートを撮影する")));
         mvc.perform(get("/receipts/scan").session(alice)).andExpect(status().isOk())
@@ -147,6 +158,8 @@ class LoginExpenseIntegrationTests {
                 .andExpect(content().string(containsString("gallery-btn")))
                 .andExpect(content().string(containsString("class=\"app-shell\"")))
                 .andExpect(content().string(containsString("class=\"bottom-nav\"")))
+                .andExpect(content().string(containsString("Back to expense management")))
+                .andExpect(content().string(containsString("Expense management")))
                 .andExpect(content().string(containsString("手入力で登録")));
         mvc.perform(multipart("/expenses/capture").file(new MockMultipartFile(
                 "receipt", "receipt.jpg", "image/jpeg", new byte[] { 1, 2, 3 }))
@@ -166,7 +179,7 @@ class LoginExpenseIntegrationTests {
                 .andExpect(content().string(containsString("ソーキそば")));
         mvc.perform(get("/expenses/" + expense.getId() + "/edit").session(alice))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("この支出を削除")));
+                .andExpect(content().string(containsString("Delete this expense")));
         MockHttpSession bob = registerAndLogin("bob@example.com");
         mvc.perform(get(planResponse.getResponse().getRedirectedUrl()).session(bob))
                 .andExpect(status().isNotFound());
