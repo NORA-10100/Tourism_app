@@ -55,6 +55,7 @@ sh kakeibo/mvnw -f pom.xml -pl kakeibo spring-boot:run
 支出一覧の「内容を確認・編集」から、誤って重複登録した支出を削除できます（確認ダイアログ付き）。
 
 Oracle を使用する場合は既定の `local` プロファイルを使い、既存の `db/create_tables.sql` を適用した DB を用意します。
+既存DBには `db/migrate_expense_currency_rates.sql` も一度実行してください。過去分には通貨ごとの履歴レートが残っていないため、元通貨以外の換算用レートは移行実行時点の保存済みレート（なければ参考レート）で固定されます。
 `SPRING_DATASOURCE_URL`、`SPRING_DATASOURCE_USERNAME`、`SPRING_DATASOURCE_PASSWORD` を安全な環境変数等で設定してください。
 ZIP 側の `app_users` テーブルは不要です。このPCのOracle XEには `prod` プロファイルで接続し、スキーマの検証まで確認済みです。別サーバーの共有DBを使う場合は、そのDBのホスト名をURLに設定します。
 

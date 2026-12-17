@@ -209,12 +209,16 @@ public class ReceiptController {
         }
         BigDecimal yenAmount;
         BigDecimal appliedRate;
+        Map<String, BigDecimal> appliedRates = new LinkedHashMap<>();
         try {
+            RateSnapshot snapshot = exchangeRateService.snapshot(SessionUser.language(session));
+            snapshot.rates().stream().filter(rate -> List.of("USD", "CNY", "KRW").contains(rate.code()))
+                    .forEach(rate -> appliedRates.put(rate.code(), rate.rate()));
             appliedRate = "JPY".equals(resolvedCurrency) ? BigDecimal.ONE
-                    : exchangeRateService.snapshot(SessionUser.language(session)).rates().stream()
-                    .filter(rate -> rate.code().equals(resolvedCurrency))
-                    .map(RateSnapshot.RateView::rate).findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException("対応していない通貨です。"));
+                    : appliedRates.get(resolvedCurrency);
+            if (appliedRate == null) {
+                throw new IllegalArgumentException("対応していない通貨です。");
+            }
             if (resolvedOriginalAmount == null || resolvedOriginalAmount.signum() < 0) {
                 throw new IllegalArgumentException("金額を確認してください。");
             }
@@ -248,6 +252,9 @@ public class ReceiptController {
         expense.setExpenseDate(expenseDate);
         expense.setCategory(trimmedCategory);
         expense.setExchangeRateToJpy(appliedRate);
+        expense.setUsdRateToJpy(appliedRates.get("USD"));
+        expense.setCnyRateToJpy(appliedRates.get("CNY"));
+        expense.setKrwRateToJpy(appliedRates.get("KRW"));
 
         // 外貨のレシートは元通貨・元金額も残す（円換算は為替機能側の担当）
         if (!"JPY".equals(resolvedCurrency)) {
