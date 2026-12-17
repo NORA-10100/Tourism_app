@@ -16,6 +16,20 @@
     <p class="detail-description" th:text="${spot.area}">那覇市</p>
     <iframe class="spot-map" title="Google Maps" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
             th:src="|https://maps.google.com/maps?q=${spot.name},${spot.area}&z=14&output=embed|"></iframe>
+    <section class="weather-forecast" aria-labelledby="weather-heading">
+      <h2 id="weather-heading">7日間の天気</h2>
+      <p th:if="${weatherUnavailable}" role="status">天気を取得できませんでした</p>
+      <div class="weather-forecast-list" th:unless="${weatherUnavailable}">
+        <article class="weather-forecast-day" th:each="forecast : ${weatherForecasts}">
+          <time th:datetime="${forecast.date}" th:text="${#temporals.format(forecast.date, 'M月d日')}">6月1日</time>
+          <span class="weather-condition"><span aria-hidden="true" th:text="${forecast.icon}">☀️</span>
+            <span th:text="${forecast.weatherName}">晴れ</span></span>
+          <span>最高 <strong th:text="${forecast.maximumTemperature == null ? '--' : #numbers.formatDecimal(forecast.maximumTemperature, 1, 1)}">28.0</strong>℃</span>
+          <span>最低 <strong th:text="${forecast.minimumTemperature == null ? '--' : #numbers.formatDecimal(forecast.minimumTemperature, 1, 1)}">22.0</strong>℃</span>
+          <span>降水確率 <strong th:text="${forecast.precipitationProbability == null ? '--' : forecast.precipitationProbability}">20</strong><span th:if="${forecast.precipitationProbability != null}">%</span></span>
+        </article>
+      </div>
+    </section>
     <a class="map-open-link" target="_blank" rel="noopener noreferrer" th:href="|https://www.google.com/maps/search/?api=1&query=${spot.name},${spot.area}|">Google Mapsで開く ↗</a>
     <div class="detail-info">
       <span th:text="#{spot.detail.hours}">営業時間</span><strong th:text="${spot.businessHours}">8:30-18:00</strong>

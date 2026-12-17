@@ -5,6 +5,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Set;
+import java.time.LocalDate;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,6 +22,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.example.kakeibo.common.SessionUser;
@@ -41,15 +45,21 @@ public class SpotController {
     private final SpotRecommendationService recommendationService;
     private final TravelPlanService travelPlanService;
     private final MessageSource messages;
+    private final OpenMeteoWeatherService weatherService;
+    private final SpotSelectionHistoryService selectionHistoryService;
 
     public SpotController(SpotService spotService,
             SpotRecommendationService recommendationService,
             TravelPlanService travelPlanService,
-            MessageSource messages) {
+            MessageSource messages,
+            OpenMeteoWeatherService weatherService,
+            SpotSelectionHistoryService selectionHistoryService) {
         this.spotService = spotService;
         this.recommendationService = recommendationService;
         this.travelPlanService = travelPlanService;
         this.messages = messages;
+        this.weatherService = weatherService;
+        this.selectionHistoryService = selectionHistoryService;
     }
 
     /** 条件入力画面（1-1-1）。 */
@@ -64,6 +74,8 @@ public class SpotController {
         model.addAttribute("selectedArea", "");
         model.addAttribute("selectedCategory", "");
         model.addAttribute("selectedSpotType", "major");
+        model.addAttribute("travelDate", "");
+        model.addAttribute("preference", "");
         return "spot/index";
     }
 
@@ -72,6 +84,8 @@ public class SpotController {
     public String results(@RequestParam(required = false) String area,
             @RequestParam(required = false) String category,
             @RequestParam(defaultValue = "major") String spotType,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate travelDate,
+            @RequestParam(required = false) String preference,
             HttpSession session, Model model) {
         if (!SessionUser.isLoggedIn(session)) {
             return "redirect:/login";
@@ -79,10 +93,18 @@ public class SpotController {
 
         String language = SessionUser.language(session);
         if (!"local".equals(spotType) && !"major".equals(spotType)) spotType = "major";
-        model.addAttribute("spots", recommendationService.recommend(area, category, spotType, language));
+        List<SpotRecommendationView> recommendations = recommendationService.recommend(
+                new SpotRecommendationRequest(area, category, spotType, travelDate,
+                        preference, language, SessionUser.userId(session)));
+        model.addAttribute("recommendations", recommendations);
+        model.addAttribute("recommendationBySpotId", recommendations.stream()
+                .collect(Collectors.toMap(item -> item.spot().id(), Function.identity())));
+        model.addAttribute("spots", recommendations.stream().map(SpotRecommendationView::spot).toList());
         model.addAttribute("area", area == null ? "" : area);
         model.addAttribute("category", category == null ? "" : category);
         model.addAttribute("spotType", spotType);
+        model.addAttribute("travelDate", travelDate == null ? "" : travelDate);
+        model.addAttribute("preference", preference == null ? "" : preference);
         model.addAttribute("areas", spotService.areas());
         model.addAttribute("categories", spotService.categoryOptions(language));
         model.addAttribute("selectedIds", selectedIds(session));
@@ -101,6 +123,9 @@ public class SpotController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         model.addAttribute("spot", spot);
         model.addAttribute("selected", selectedIds(session).contains(id));
+        List<WeatherForecast> forecasts = weatherService.forecast(spot.latitude(), spot.longitude());
+        model.addAttribute("weatherForecasts", forecasts);
+        model.addAttribute("weatherUnavailable", forecasts.isEmpty());
         return "spot/detail";
     }
 
@@ -116,6 +141,10 @@ public class SpotController {
         Set<Integer> selected = selectedIds(session);
         if (!selected.add(spotId)) {
             selected.remove(spotId);
+        } else {
+            Integer userId = SessionUser.userId(session);
+            if (userId == null) return "redirect:/login";
+            selectionHistoryService.recordSelection(userId, spotId);
         }
         session.setAttribute(SELECTION_KEY, selected);
         return "redirect:/spots/" + spotId;

@@ -20,7 +20,10 @@ public record SpotView(
         String crowdLabel,
         BigDecimal reviewScore,
         double latitude,
-        double longitude) {
+        double longitude,
+        String environmentType,
+        String description,
+        String reviewExcerpt) {
 
     public static SpotView of(Spot spot, String language, MessageSource messages, Locale locale) {
         // メモ: Thymeleafへ渡す前に名称・カテゴリ・混雑度を表示言語へ解決します。
@@ -42,7 +45,8 @@ public record SpotView(
                 crowdLabel,
                 spot.getReviewScore(),
                 spot.getLatitude() == null ? 0 : spot.getLatitude().doubleValue(),
-                spot.getLongitude() == null ? 0 : spot.getLongitude().doubleValue());
+                spot.getLongitude() == null ? 0 : spot.getLongitude().doubleValue(),
+                spot.getEnvironmentType(), spot.getDescription(), spot.getReviewExcerpt());
     }
 
     public static String categoryCode(String category) {

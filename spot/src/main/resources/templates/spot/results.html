@@ -29,6 +29,16 @@
                   th:text="${option.label}" th:selected="${category == option.value}">すべて</option>
         </select>
       </label>
+      <label class="form-field">
+        <span th:text="#{spot.condition.travel_date}">旅行日</span>
+        <input type="date" name="travelDate" th:value="${travelDate}">
+      </label>
+      <label class="form-field">
+        <span th:text="#{spot.condition.preference}">希望・気分</span>
+        <textarea name="preference" rows="2" maxlength="500"
+                  th:placeholder="#{spot.condition.preference.placeholder}"
+                  th:text="${preference}"></textarea>
+      </label>
       <button class="secondary-action" type="submit" th:text="#{spot.search}">検索</button>
     </form>
     <!-- メモ: 選択状態は利用者セッションに保持され、詳細画面から追加・解除します。 -->
@@ -39,6 +49,15 @@
         <div class="spot-card-body">
           <h2><a th:href="@{/spots/{id}(id=${spot.id})}" th:text="${spot.name}">首里城公園</a></h2>
           <p th:text="${spot.area}">那覇市</p>
+          <div class="spot-recommendation-score">
+            <span th:text="#{spot.results.score}">提案スコア</span>
+            <strong th:text="|${recommendationBySpotId[spot.id].score}/100|">80/100</strong>
+          </div>
+          <ul class="spot-recommendation-reasons">
+            <li th:each="reason : ${recommendationBySpotId[spot.id].reasons}" th:text="${reason}">条件に合うため</li>
+          </ul>
+          <p class="spot-environment" th:if="${spot.environmentType == 'indoor'}" th:text="#{spot.environment.indoor}">屋内</p>
+          <p class="spot-environment" th:unless="${spot.environmentType == 'indoor'}" th:text="#{spot.environment.outdoor}">屋外</p>
           <div class="spot-meta">
             <span th:text="|${spot.crowdLabel} · ★ ${spot.reviewScore}|">空いています · ★ 4.3</span>
             <span th:if="${selectedIds.contains(spot.id)}" th:text="#{spot.results.selected}">選択中</span>
