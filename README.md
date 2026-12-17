@@ -76,6 +76,39 @@ $env:MAVEN_USER_HOME = "$env:USERPROFILE\.m2"
 起動後はアプリを動かしているPCのIPアドレスを使い、同じネットワーク内から `http://<アプリPCのIP>:8080/` を開きます。PCとネットワークのファイアウォールで、TCP 8080への受信をLAN内に限って許可する必要があります。
 校外から利用する場合は、インターネットに公開できるサーバー、到達可能なOracle DB、HTTPSのURLが別途必要です。校内PCとローカルOracle XEのままでは校外から接続できません。
 
+### スポット提案の根拠生成（OpenTripMap / Gemini）
+
+スポット一覧画面（`/spots/results`）では、既存のスコア方式で絞った上位スポット（既定5件）について、
+OpenTripMap の半径検索（既定500m、名前が一致する候補が無いときだけ1000m）と詳細（`places/xid/{xid}`）から
+説明文・参照URL・人気度（rate）を取得し、Gemini で日本語の提案理由をまとめて生成します。
+上位スポット全件を1回の Gemini リクエストにまとめ、同じ条件・同じスポット集合の結果はキャッシュします。
+
+設定項目（APIキーは空を既定値とし、未設定でも起動します）:
+
+| 設定 | 環境変数 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `opentripmap.api-key` | `OPENTRIPMAP_API_KEY` | 空 | OpenTripMap API キー |
+| `gemini.api-key` | `GEMINI_API_KEY` | 空 | Gemini API キー |
+| `gemini.model` | `GEMINI_MODEL` | `gemini-2.5-flash-lite` | 提案理由の生成モデル |
+
+キーは Git 管理外の `application-local.properties` にも書けます。コードや `application.properties` に直書きしません。
+OpenTripMap が対応する言語は en / ru のみ（ja はありません）なので、説明文は英語で取得し、Gemini 側で日本語化します。
+英語の原文は画面に表示しません。名前が一致・類似しない候補は採用せず、根拠が取れないスポットは
+「根拠情報なし」として既存のタグ＋スコア理由を表示します。キー未設定・API失敗・429（上限超過）時も同様に従来表示へフォールバックします。
+
+#### キー設定後の確認手順（実接続は未確認）
+
+1. Google AI Studio の Rate Limit 画面で、使用モデルの1日あたりの上限回数を確認する。
+2. OpenTripMap の API キーを取得する。
+3. `application-local.properties` に `opentripmap.api-key=...` と `gemini.api-key=...` を設定する
+   （または環境変数 `OPENTRIPMAP_API_KEY` / `GEMINI_API_KEY` を設定する）。必要なら `gemini.model` も変更する。
+4. `.\kakeibo\mvnw.cmd -f pom.xml -pl kakeibo -am -DskipTests install` の後、
+   `.\kakeibo\mvnw.cmd -f pom.xml -pl kakeibo spring-boot:run` で起動する。
+5. ログインして `/spots` から条件（例：那覇市・文化・「歴史を感じたい」）で検索し、
+   `/spots/results` に「提案理由」「参照元」リンク、人気度が表示されることを確認する。
+6. 同じ条件で再検索し、OpenTripMap / Gemini の利用回数が増えないこと（キャッシュ）を確認する。
+7. Gemini の無料枠を使い切った場合（429）に「根拠情報なし」と従来の内訳へフォールバックすることを確認する。
+
 ### スマートフォン・ポート転送での利用
 
 スマートフォンからは、同じWi-Fi内なら `http://<アプリPCのIP>:8080/`、VS Codeのポート転送やDev Tunnelsを使う場合は転送されたURLを開きます。

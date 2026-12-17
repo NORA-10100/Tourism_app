@@ -1,0 +1,22 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "[{\"spotId\":1,\"reason\":\"首里城公園は沖縄の歴史と文化を感じられる文化施設で、希望の「歴史」に合います。\"},{\"spotId\":2,\"reason\":\"根拠情報なし\"}]"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 420,
+    "candidatesTokenCount": 80,
+    "totalTokenCount": 500
+  },
+  "modelVersion": "gemini-2.5-flash-lite"
+}

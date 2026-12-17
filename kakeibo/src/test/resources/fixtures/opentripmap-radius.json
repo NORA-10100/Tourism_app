@@ -1,0 +1,50 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "way/123456",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [127.7198, 26.2172]
+      },
+      "properties": {
+        "xid": "W123",
+        "name": "Shuri Castle",
+        "rate": 6,
+        "osm": "way/123456",
+        "kinds": "historic,architecture,interesting_places"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/456789",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [127.7190, 26.2165]
+      },
+      "properties": {
+        "xid": "N456",
+        "name": "Okinawa Prefectural Museum",
+        "rate": 4,
+        "osm": "node/456789",
+        "kinds": "museums,interesting_places"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "node/789012",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [127.7205, 26.2175]
+      },
+      "properties": {
+        "xid": "N789",
+        "name": "Shuri Ryusen",
+        "rate": 3,
+        "osm": "node/789012",
+        "kinds": "restaurants,food"
+      }
+    }
+  ]
+}

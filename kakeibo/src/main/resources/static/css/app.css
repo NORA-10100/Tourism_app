@@ -442,6 +442,51 @@ button, input, select { font: inherit; }
   font-size: 0.9rem;
 }
 
+.spot-reasons-heading {
+  margin: 0.5rem 0 0;
+  color: #9c4c14;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.spot-evidence {
+  margin: 0.5rem 0;
+  padding: 0.65rem 0.8rem;
+  border-left: 3px solid #e58a4d;
+  border-radius: 0.5rem;
+  background: #fffaf5;
+}
+
+.spot-evidence-heading {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: #9c4c14;
+  font-size: 0.8rem;
+}
+
+.spot-evidence-reason {
+  margin: 0 0 0.35rem;
+  color: #3d3833;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.spot-evidence-source {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.spot-evidence-source a {
+  color: #9c4c14;
+  font-weight: 700;
+}
+
+.spot-evidence-none {
+  margin: 0.4rem 0;
+  color: #8c8a85;
+  font-size: 0.8rem;
+}
+
 .spot-environment {
   display: inline-block;
   margin: 0.25rem 0;

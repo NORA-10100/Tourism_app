@@ -21,7 +21,10 @@ import static org.hamcrest.Matchers.containsString;
     "spring.datasource.username=sa", "spring.datasource.password=",
     "spring.jpa.hibernate.ddl-auto=create-drop",
     // メモ: テスト中のネットワーク状態に左右されないよう、為替API呼び出しを無効にします。
-    "vita.currency.remote-enabled=false"
+    "vita.currency.remote-enabled=false",
+    // メモ: 外部APIキー未設定の状態で、従来の登録情報ベース表示になることを確認します。
+    "opentripmap.api-key=",
+    "gemini.api-key="
 })
 @AutoConfigureMockMvc
 // メモ: テスト用DBを使い、登録から支出操作までをまとめて確認します。
@@ -98,7 +101,10 @@ class LoginExpenseIntegrationTests {
                 .andExpect(content().string(containsString("条件を入力")));
         mvc.perform(get("/spots/results").session(alice)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("おすすめスポット")))
-                .andExpect(content().string(containsString("google.com/maps/search")));
+                .andExpect(content().string(containsString("google.com/maps/search")))
+                .andExpect(content().string(containsString("混雑度")))
+                .andExpect(content().string(containsString("根拠情報なし")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("OpenTripMap人気度"))));
         mvc.perform(get("/features/spots/1").session(alice))
                 .andExpect(redirectedUrl("/spots/1"));
         mvc.perform(get("/spots/1").session(alice)).andExpect(status().isOk())
