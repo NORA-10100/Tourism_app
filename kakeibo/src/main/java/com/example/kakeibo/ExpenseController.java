@@ -51,7 +51,8 @@ public class ExpenseController {
     @InitBinder("expense")
     // メモ: 画面から利用者番号や登録日時を書き換えられないようにします。
     public void bindExpense(WebDataBinder binder) {
-        binder.setDisallowedFields("userId", "createdAt", "exchangeRateToJpy");
+        binder.setDisallowedFields("userId", "createdAt", "exchangeRateToJpy",
+                "usdRateToJpy", "cnyRateToJpy", "krwRateToJpy");
     }
 
     @ModelAttribute("expense")
@@ -159,11 +160,21 @@ public class ExpenseController {
             if (expense.getOriginalAmount() == null) {
                 result.rejectValue("originalAmount", "required", "外貨の金額を入力してください。");
             } else {
-                BigDecimal rate = previous != null && currency.equalsIgnoreCase(previous.getOriginalCurrency())
-                        && previous.getExchangeRateToJpy() != null
-                        ? previous.getExchangeRateToJpy() : rateFor(currency, SessionUser.language(session));
+                Map<String, BigDecimal> registrationRates = previous != null
+                        && currency.equalsIgnoreCase(previous.getOriginalCurrency())
+                        && hasSavedCurrencyRates(previous)
+                        ? savedCurrencyRates(previous)
+                        : currencyRates(SessionUser.language(session));
+                BigDecimal rate = "JPY".equals(currency) ? BigDecimal.ONE
+                        : registrationRates.get(currency);
+                if (rate == null) {
+                    throw new IllegalArgumentException("対応していない通貨です。");
+                }
                 expense.setOriginalCurrency(currency);
                 expense.setExchangeRateToJpy(rate);
+                expense.setUsdRateToJpy(registrationRates.get("USD"));
+                expense.setCnyRateToJpy(registrationRates.get("CNY"));
+                expense.setKrwRateToJpy(registrationRates.get("KRW"));
                 expense.setAmountJpy(expense.getOriginalAmount().multiply(rate).setScale(0, java.math.RoundingMode.HALF_UP));
             }
         } catch (IllegalArgumentException e) {
@@ -187,7 +198,9 @@ public class ExpenseController {
 
         Map<LocalDate, BigDecimal> dailyTotals = new LinkedHashMap<>();
         Map<String, BigDecimal> categoryTotals = new LinkedHashMap<>();
-        BigDecimal totalAmount = BigDecimal.ZERO;
+        Map<String, BigDecimal> totalsByCurrency = new LinkedHashMap<>();
+        totalsByCurrency.put("JPY", BigDecimal.ZERO);
+        EXPENSE_CURRENCIES.forEach(code -> totalsByCurrency.put(code, BigDecimal.ZERO));
 
         // メモ: 支出を1件ずつ読み、日別・カテゴリ別・全体の金額を足します。
         for (Expense expense : expenses) {
@@ -200,7 +213,10 @@ public class ExpenseController {
             String category = expense.getCategory();
             BigDecimal categoryTotal = categoryTotals.get(category);
             categoryTotals.put(category, (categoryTotal == null ? BigDecimal.ZERO : categoryTotal).add(amount));
-            totalAmount = totalAmount.add(amount);
+            totalsByCurrency.put("JPY", totalsByCurrency.get("JPY").add(amount));
+            for (String code : EXPENSE_CURRENCIES) {
+                totalsByCurrency.put(code, totalsByCurrency.get(code).add(amountInCurrency(expense, code)));
+            }
         }
 
         List<String> dailyLabels = new ArrayList<>();
@@ -226,13 +242,12 @@ public class ExpenseController {
         model.addAttribute("rates", rates);
         model.addAttribute("defaultCurrency", defaultCurrency);
         model.addAttribute("displayCurrency", defaultCurrency);
-        model.addAttribute("displayTotal", "JPY".equals(defaultCurrency) ? totalAmount : totalAmount.divide(rates.get(defaultCurrency), 2, java.math.RoundingMode.HALF_UP));
+        model.addAttribute("displayTotal", totalsByCurrency.get(defaultCurrency));
+        model.addAttribute("totalsByCurrency", totalsByCurrency);
         model.addAttribute("dailyLabels", dailyLabels);
         model.addAttribute("dailyValues", dailyValues);
         model.addAttribute("categoryLabels", categoryLabels);
         model.addAttribute("categoryValues", categoryValues);
-        model.addAttribute("totalAmount", totalAmount);
-
         return "expenses/Graph";
     }
 
@@ -244,11 +259,50 @@ public class ExpenseController {
         return labels;
     }
 
-    private BigDecimal rateFor(String currency, String language) {
-        if ("JPY".equals(currency)) return BigDecimal.ONE;
-        return exchangeRateService.snapshot(language).rates().stream()
-                .filter(rate -> rate.code().equals(currency)).map(RateSnapshot.RateView::rate)
-                .findFirst().orElseThrow(() -> new IllegalArgumentException("対応していない通貨です。"));
+    private Map<String, BigDecimal> currencyRates(String language) {
+        Map<String, BigDecimal> rates = new LinkedHashMap<>();
+        exchangeRateService.snapshot(language).rates().stream()
+                .filter(rate -> EXPENSE_CURRENCIES.contains(rate.code()))
+                .forEach(rate -> rates.put(rate.code(), rate.rate()));
+        return rates;
+    }
+
+    private boolean hasSavedCurrencyRates(Expense expense) {
+        return expense.getUsdRateToJpy() != null && expense.getCnyRateToJpy() != null
+                && expense.getKrwRateToJpy() != null;
+    }
+
+    private Map<String, BigDecimal> savedCurrencyRates(Expense expense) {
+        Map<String, BigDecimal> rates = new LinkedHashMap<>();
+        rates.put("USD", expense.getUsdRateToJpy());
+        rates.put("CNY", expense.getCnyRateToJpy());
+        rates.put("KRW", expense.getKrwRateToJpy());
+        return rates;
+    }
+
+    private BigDecimal amountInCurrency(Expense expense, String currency) {
+        if ("JPY".equals(currency)) {
+            return expense.getAmountJpy() == null ? BigDecimal.ZERO : expense.getAmountJpy();
+        }
+        if (currency.equalsIgnoreCase(expense.getOriginalCurrency())
+                && expense.getOriginalAmount() != null) {
+            return expense.getOriginalAmount().setScale(currencyScale(currency), java.math.RoundingMode.HALF_UP);
+        }
+        BigDecimal rateToJpy = switch (currency) {
+            case "USD" -> expense.getUsdRateToJpy();
+            case "CNY" -> expense.getCnyRateToJpy();
+            case "KRW" -> expense.getKrwRateToJpy();
+            default -> null;
+        };
+        if (rateToJpy == null || rateToJpy.signum() <= 0) {
+            throw new IllegalStateException("支出の登録時為替レートがありません。DB移行SQLを適用してください。");
+        }
+        BigDecimal amountJpy = expense.getAmountJpy() == null ? BigDecimal.ZERO : expense.getAmountJpy();
+        return amountJpy.divide(rateToJpy, currencyScale(currency), java.math.RoundingMode.HALF_UP);
+    }
+
+    private int currencyScale(String currency) {
+        return "KRW".equals(currency) ? 0 : 2;
     }
 
     private void addCurrencyModel(Model model, HttpSession session, Expense expense) {

@@ -79,6 +79,16 @@ public class Expense {
     @Column(name = "exchange_rate_to_jpy", precision = 10, scale = 4)
     private BigDecimal exchangeRateToJpy;
 
+    // 登録時点の各対応通貨から円へのレート。合計通貨を後から選び直しても金額を固定する。
+    @Column(name = "usd_rate_to_jpy", precision = 12, scale = 6)
+    private BigDecimal usdRateToJpy;
+
+    @Column(name = "cny_rate_to_jpy", precision = 12, scale = 6)
+    private BigDecimal cnyRateToJpy;
+
+    @Column(name = "krw_rate_to_jpy", precision = 12, scale = 6)
+    private BigDecimal krwRateToJpy;
+
     // 登録日時 DATETIME DEFAULT NOW()：DB側に任せるので、Javaからは書き込まない
     // メモ: 登録日時はデータベースが管理し、Javaからは変更しません。
     @Column(name = "created_at", insertable = false, updatable = false)
@@ -110,6 +120,12 @@ public class Expense {
     public void setOriginalAmount(BigDecimal originalAmount) { this.originalAmount = originalAmount; }
     public BigDecimal getExchangeRateToJpy() { return exchangeRateToJpy; }
     public void setExchangeRateToJpy(BigDecimal exchangeRateToJpy) { this.exchangeRateToJpy = exchangeRateToJpy; }
+    public BigDecimal getUsdRateToJpy() { return usdRateToJpy; }
+    public void setUsdRateToJpy(BigDecimal usdRateToJpy) { this.usdRateToJpy = usdRateToJpy; }
+    public BigDecimal getCnyRateToJpy() { return cnyRateToJpy; }
+    public void setCnyRateToJpy(BigDecimal cnyRateToJpy) { this.cnyRateToJpy = cnyRateToJpy; }
+    public BigDecimal getKrwRateToJpy() { return krwRateToJpy; }
+    public void setKrwRateToJpy(BigDecimal krwRateToJpy) { this.krwRateToJpy = krwRateToJpy; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
 }

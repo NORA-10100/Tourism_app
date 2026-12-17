@@ -81,6 +81,9 @@ CREATE TABLE expenses (
     original_currency VARCHAR2(3)   DEFAULT 'JPY',
     original_amount   NUMBER(10,2),
     exchange_rate_to_jpy NUMBER(10,4),
+    usd_rate_to_jpy   NUMBER(12,6) DEFAULT 149.32,
+    cny_rate_to_jpy   NUMBER(12,6) DEFAULT 20.55,
+    krw_rate_to_jpy   NUMBER(12,6) DEFAULT 0.11,
     created_at        TIMESTAMP     DEFAULT SYSTIMESTAMP
 );
 
