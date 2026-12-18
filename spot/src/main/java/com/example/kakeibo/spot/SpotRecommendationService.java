@@ -41,8 +41,7 @@ public class SpotRecommendationService {
                 .toList();
         List<SpotEvent> events = request.travelDate() == null ? List.of()
                 : eventRepository.findByEventDateOrderByEventNameAsc(request.travelDate());
-        return strategy.rank(candidates, events, request.travelDate(),
-                request.preference(), request.language());
+        return strategy.rank(request, candidates, events);
     }
 
     private static boolean matches(String value, String condition) {

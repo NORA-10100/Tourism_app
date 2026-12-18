@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -81,7 +80,7 @@ class SpotRecommendationScoringTests {
         when(spots.findByDeleteFlagOrderByCrowdScoreAscReviewScoreDesc(0))
                 .thenReturn(List.of(selected, alternative));
         when(history.findAllByUserId(42)).thenReturn(List.of(new SpotSelectionHistory(42, 1)));
-        when(strategy.rank(anyList(), anyList(), nullable(LocalDate.class), any(), any()))
+        when(strategy.rank(any(SpotRecommendationRequest.class), anyList(), anyList()))
                 .thenReturn(List.of());
 
         SpotRecommendationService service = new SpotRecommendationService(spots, events, history, strategy);
@@ -90,7 +89,7 @@ class SpotRecommendationScoringTests {
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<Spot>> candidates = forClass(List.class);
-        verify(strategy, times(1)).rank(candidates.capture(), anyList(), nullable(LocalDate.class), any(), any());
+        verify(strategy, times(1)).rank(any(SpotRecommendationRequest.class), candidates.capture(), anyList());
         assertThat(candidates.getValue()).extracting(Spot::getId).containsExactly(2);
     }
 

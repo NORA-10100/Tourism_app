@@ -1,0 +1,27 @@
+{
+  "xid": "W123",
+  "name": "Shuri Castle",
+  "address": {
+    "city": "Naha",
+    "county": "Naha",
+    "state": "Okinawa",
+    "country": "Japan",
+    "postcode": "903-0815",
+    "country_code": "jp"
+  },
+  "rate": "6",
+  "osm": "way/123456",
+  "kinds": "historic,architecture,interesting_places",
+  "sources": {
+    "wikidata": "Q123",
+    "wikipedia": "https://en.wikipedia.org/wiki/Shuri_Castle"
+  },
+  "wikipedia_extracts": {
+    "title": "Shuri Castle",
+    "text": "Shuri Castle is a Ryukyuan gusuku castle in Shuri, Okinawa, Japan. It was the palace of the Ryukyu Kingdom.",
+    "html": "<p>Shuri Castle is a Ryukyuan gusuku castle in Shuri, Okinawa, Japan.</p>"
+  },
+  "wikipedia": "https://en.wikipedia.org/wiki/Shuri_Castle",
+  "image": "https://example.org/shuri-castle.jpg",
+  "otm": "https://opentripmap.com/en/card/W123"
+}

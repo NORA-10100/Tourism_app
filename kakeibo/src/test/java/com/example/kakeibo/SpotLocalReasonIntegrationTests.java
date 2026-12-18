@@ -1,0 +1,61 @@
+package com.example.kakeibo;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.math.BigDecimal;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.example.kakeibo.spot.Spot;
+import com.example.kakeibo.spot.SpotRepository;
+
+@SpringBootTest(properties = {
+    "spring.datasource.url=jdbc:h2:mem:spot_local_reason;MODE=Oracle;DB_CLOSE_DELAY=-1",
+    "spring.datasource.driver-class-name=org.h2.Driver",
+    "spring.datasource.username=sa", "spring.datasource.password=",
+    "spring.jpa.hibernate.ddl-auto=create-drop",
+    "vita.currency.remote-enabled=false",
+    "opentripmap.api-key=",
+    "gemini.api-key="
+})
+@AutoConfigureMockMvc
+@Transactional
+class SpotLocalReasonIntegrationTests {
+
+    @Autowired MockMvc mvc;
+    @Autowired SpotRepository spots;
+
+    @Test
+    void localSpotShowsDatabaseBasedReasonWhenExternalKeysAreMissing() throws Exception {
+        Spot local = new Spot("{\"ja\":\"テスト本地スポット\",\"en\":\"Test Local Spot\"}",
+                "自然", "テスト市", "local", "outdoor",
+                new BigDecimal("26.100000"), new BigDecimal("127.700000"), null, null,
+                "綺麗な景色を眺められる静かな散歩道", "景色が素晴らしい",
+                20, new BigDecimal("4.5"));
+        spots.saveAndFlush(local);
+
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute("loggedIn", true);
+        session.setAttribute("language", "ja");
+        session.setAttribute("expenseUserId", "user-1");
+
+        mvc.perform(get("/spots/results").session(session)
+                .param("spotType", "local")
+                .param("area", "テスト市")
+                .param("preference", "景色"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("テスト本地スポット")))
+                .andExpect(content().string(containsString("希望に合う登録情報")))
+                .andExpect(content().string(containsString("景色")))
+                .andExpect(content().string(containsString("根拠情報なし")));
+    }
+}

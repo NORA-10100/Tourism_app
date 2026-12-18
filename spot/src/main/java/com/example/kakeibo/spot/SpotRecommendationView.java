@@ -6,5 +6,10 @@ public record SpotRecommendationView(
         SpotView spot,
         int score,
         List<String> reasons,
-        boolean eventMatch) {
+        boolean eventMatch,
+        SpotEvidence evidence) {
+
+    public SpotRecommendationView(SpotView spot, int score, List<String> reasons, boolean eventMatch) {
+        this(spot, score, reasons, eventMatch, SpotEvidence.none());
+    }
 }
