@@ -114,6 +114,10 @@ public class AuthController {
             Model model,
             RedirectAttributes redirectAttributes) {
 
+        // Validation failures return the form directly, so retain non-secret fields.
+        model.addAttribute("username", username);
+        model.addAttribute("email", email);
+
         // メモ: 登録サービスの戻り値がエラーメッセージなら入力画面に戻します。
         try {
             String error = userService.register(
