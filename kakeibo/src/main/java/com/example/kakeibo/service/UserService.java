@@ -45,10 +45,10 @@ public class UserService {
 
         if (password == null
                 || password.length() < 8
-                || password.length() > 16
+                || password.length() > 30
                 || !password.matches(
                     "(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).*")) {
-            return "パスワードは8～16文字で、大文字・小文字・数字を含めてください。";
+            return "パスワードは8～30文字で、大文字・小文字・数字を含めてください。";
         }
 
         if (!password.equals(confirmPassword)) {
