@@ -14,12 +14,46 @@
     <form th:action="@{/register}" method="post">
       <label for="username"><span th:text="#{register.username}">ユーザー名（1〜15文字）</span><input id="username" type="text" name="username" maxlength="15" autocomplete="name" required></label>
       <label for="email"><span th:text="#{register.email}">メールアドレス</span><input id="email" type="email" name="email" maxlength="255" autocomplete="email" required></label>
-      <label for="password"><span th:text="#{register.password}">パスワード</span><input id="password" type="password" name="password" minlength="8" maxlength="16" autocomplete="new-password" required></label>
-      <small th:text="#{register.password.hint}">8〜16文字で、大文字・小文字・数字を含めてください。</small>
-      <label for="confirmPassword"><span th:text="#{register.confirm}">パスワード（確認用）</span><input id="confirmPassword" type="password" name="confirmPassword" minlength="8" maxlength="16" autocomplete="new-password" required></label>
+      <label for="password"><span th:text="#{register.password}">パスワード</span>
+        <span class="password-input-wrap">
+          <input id="password" type="password" name="password" minlength="8" autocomplete="new-password" aria-describedby="password-hint password-counter password-error" required>
+          <span id="password-counter" class="password-counter" aria-live="polite">0/30</span>
+        </span>
+      </label>
+      <small id="password-hint" th:text="#{register.password.hint}">8〜30文字で、大文字・小文字・数字を含めてください。</small>
+      <small id="password-error" class="field-error" role="alert" hidden>パスワードは30文字以内で入力してください。</small>
+      <label for="confirmPassword"><span th:text="#{register.confirm}">パスワード（確認用）</span><input id="confirmPassword" type="password" name="confirmPassword" minlength="8" maxlength="30" autocomplete="new-password" required></label>
       <button class="auth-submit" type="submit" th:text="#{register.submit}">アカウントを作成</button>
     </form>
     <nav class="auth-links"><a th:href="@{/login}" th:text="#{register.login}">ログイン画面へ戻る</a></nav>
   </section>
+<script>
+  (() => {
+    const password = document.getElementById('password');
+    const counter = document.getElementById('password-counter');
+    const error = document.getElementById('password-error');
+    const form = password.form;
+
+    function updatePasswordLength() {
+      const length = password.value.length;
+      const overLimit = length > 30;
+      counter.textContent = `${length}/30`;
+      counter.classList.toggle('is-invalid', overLimit);
+      error.hidden = !overLimit;
+      password.setAttribute('aria-invalid', String(overLimit));
+      password.setCustomValidity(overLimit ? error.textContent : '');
+    }
+
+    password.addEventListener('input', updatePasswordLength);
+    form.addEventListener('submit', (event) => {
+      updatePasswordLength();
+      if (password.value.length > 30) {
+        event.preventDefault();
+        password.reportValidity();
+      }
+    });
+    updatePasswordLength();
+  })();
+</script>
 </main></body>
 </html>

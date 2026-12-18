@@ -246,6 +246,11 @@ button, input, select { font: inherit; }
 .auth-description { margin: 0 0 22px; color: var(--color-muted); text-align: center; }
 .auth-panel label { display: block; margin: 16px 0; color: var(--color-ink); font-size: 14px; font-weight: 650; }
 .auth-panel label input { font-weight: 400; }
+.password-input-wrap { position: relative; display: block; }
+.password-input-wrap input { padding-right: 76px !important; }
+.password-counter { position: absolute; top: 50%; right: 18px; transform: translateY(-50%); color: var(--color-muted); font-size: 13px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.password-counter.is-invalid { color: var(--color-error); }
+.field-error[hidden] { display: none; }
 .auth-panel small { display: block; margin-top: -8px; color: var(--color-muted); }
 .auth-links { display: grid; gap: 10px; margin-top: 20px; text-align: center; }
 .auth-links p { margin: 0; }

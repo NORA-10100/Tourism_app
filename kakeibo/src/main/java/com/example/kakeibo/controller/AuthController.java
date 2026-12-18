@@ -181,7 +181,7 @@ public class AuthController {
         String key = switch (error) {
             case "ユーザー名は1～15文字で入力してください。" -> "register.error.username";
             case "メールアドレスの形式を確認してください。" -> "register.error.email_format";
-            case "パスワードは8～16文字で、大文字・小文字・数字を含めてください。"
+            case "パスワードは8～30文字で、大文字・小文字・数字を含めてください。"
                     -> "register.error.password";
             case "確認用パスワードが一致しません。" -> "register.error.password_mismatch";
             case "メールアドレスは255文字以内で入力してください。"
