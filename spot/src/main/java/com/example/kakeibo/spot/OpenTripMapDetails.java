@@ -9,5 +9,13 @@ public record OpenTripMapDetails(
         String name,
         Integer rate,
         String extract,
-        String sourceUrl) {
+        String sourceUrl,
+        Double latitude,
+        Double longitude,
+        String kinds,
+        String officialSiteUrl) {
+
+    public OpenTripMapDetails(String xid, String name, Integer rate, String extract, String sourceUrl) {
+        this(xid, name, rate, extract, sourceUrl, null, null, null, null);
+    }
 }

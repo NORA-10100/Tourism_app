@@ -13,4 +13,6 @@ public interface SpotRepository extends JpaRepository<Spot, Integer> {
     List<Spot> findByDeleteFlagOrderByCrowdScoreAscReviewScoreDesc(Integer deleteFlag);
 
     Optional<Spot> findByIdAndDeleteFlag(Integer id, Integer deleteFlag);
+
+    Optional<Spot> findBySourceAndExternalId(String source, String externalId);
 }

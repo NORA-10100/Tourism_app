@@ -49,19 +49,22 @@ public class SpotController {
     private final MessageSource messages;
     private final OpenMeteoWeatherService weatherService;
     private final SpotSelectionHistoryService selectionHistoryService;
+    private final ExternalMajorSpotService externalMajorSpotService;
 
     public SpotController(SpotService spotService,
             SpotRecommendationService recommendationService,
             TravelPlanService travelPlanService,
             MessageSource messages,
             OpenMeteoWeatherService weatherService,
-            SpotSelectionHistoryService selectionHistoryService) {
+            SpotSelectionHistoryService selectionHistoryService,
+            ExternalMajorSpotService externalMajorSpotService) {
         this.spotService = spotService;
         this.recommendationService = recommendationService;
         this.travelPlanService = travelPlanService;
         this.messages = messages;
         this.weatherService = weatherService;
         this.selectionHistoryService = selectionHistoryService;
+        this.externalMajorSpotService = externalMajorSpotService;
     }
 
     /** 条件入力画面（1-1-1）。 */
@@ -120,10 +123,18 @@ public class SpotController {
         List<SpotRecommendationView> recommendations = recommendationService.recommend(
                 new SpotRecommendationRequest(null, safeCategory, spotType, travelDate,
                         safePreference, language, SessionUser.userId(session), selectedAreas));
+        List<ExternalMajorCandidateView> externalCandidates = List.of();
+        if ("major".equals(spotType)) {
+            externalCandidates = externalMajorSpotService.search(selectedAreas);
+        }
+        if ("major".equals(spotType) && externalCandidates.isEmpty()) {
+            model.addAttribute("externalFallback", true);
+        }
         model.addAttribute("recommendations", recommendations);
         model.addAttribute("recommendationBySpotId", recommendations.stream()
                 .collect(Collectors.toMap(item -> item.spot().id(), Function.identity())));
         model.addAttribute("spots", recommendations.stream().map(SpotRecommendationView::spot).toList());
+        model.addAttribute("externalCandidates", externalCandidates);
         boolean allAreas = selectedAreas.size() == OkinawaAreas.all().size();
         model.addAttribute("area", allAreas ? "" : String.join("・", selectedAreas));
         model.addAttribute("category", safeCategory);
@@ -134,6 +145,18 @@ public class SpotController {
         populateSearchForm(model, selectedAreas, safeCategory, spotType, travelDate,
                 safePreference, language, null);
         return "spot/results";
+    }
+
+    /** 外部候補の詳細を開く前に再取得し、既存の整数IDへupsertします。 */
+    @GetMapping("/external/{source}/{externalId}")
+    public String externalDetail(@PathVariable String source, @PathVariable String externalId,
+            HttpSession session) {
+        if (!SessionUser.isLoggedIn(session)) {
+            return "redirect:/login";
+        }
+        return externalMajorSpotService.detailToSpot(source, externalId)
+                .map(id -> "redirect:/spots/" + id)
+                .orElse("spot/external-not-found");
     }
 
     /** スポット詳細画面（1-3-1）。 */

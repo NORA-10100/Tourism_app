@@ -21,7 +21,11 @@ public record SpotView(
         double longitude,
         String environmentType,
         String description,
-        String officialSiteUrl) {
+        String officialSiteUrl,
+        String source,
+        String externalId,
+        String sourceUrl,
+        Integer popularityRate) {
 
     public static SpotView of(Spot spot, String language, MessageSource messages, Locale locale) {
         // メモ: Thymeleafへ渡す前に名称・カテゴリを表示言語へ解決します。
@@ -39,7 +43,9 @@ public record SpotView(
                 spot.getAccessInfo(),
                 spot.getLatitude() == null ? 0 : spot.getLatitude().doubleValue(),
                 spot.getLongitude() == null ? 0 : spot.getLongitude().doubleValue(),
-                spot.getEnvironmentType(), spot.getDescription(), spot.getOfficialSiteUrl());
+                spot.getEnvironmentType(), spot.getDescription(), spot.getOfficialSiteUrl(),
+                spot.getSource(), spot.getExternalId(), spot.getSourceUrl(),
+                spot.getPopularityRate());
     }
 
     /** APIキー不要の通常の Google マップ検索 URL です。座標があれば座標で検索します。 */

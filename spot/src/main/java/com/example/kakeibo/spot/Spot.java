@@ -9,13 +9,16 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 /**
  * スポットテーブル（spots）。基本設計書 5-1 (2) b に対応します。
  * name は {@code {"ja":"...","en":"..."}} 形式の多言語 JSON です。
  */
 @Entity
-@Table(name = "spots")
+@Table(name = "spots", uniqueConstraints = @UniqueConstraint(
+        name = "uk_spots_source_external_id",
+        columnNames = {"source", "external_id"}))
 public class Spot {
 
     @Id
@@ -54,6 +57,18 @@ public class Spot {
 
     @Column(name = "official_site_url", length = 2048)
     private String officialSiteUrl;
+
+    @Column(length = 30)
+    private String source;
+
+    @Column(name = "external_id", length = 100)
+    private String externalId;
+
+    @Column(name = "source_url", length = 2048)
+    private String sourceUrl;
+
+    @Column(name = "popularity_rate")
+    private Integer popularityRate;
 
     @Column(name = "review_excerpt", length = 1000)
     private String reviewExcerpt;
@@ -112,12 +127,68 @@ public class Spot {
         return id;
     }
 
+    public void setSpotType(String spotType) {
+        this.spotType = "local".equals(spotType) ? "local" : "major";
+    }
+
+    public void setCategory(String category) {
+        this.category = category;
+    }
+
+    public void setArea(String area) {
+        this.area = area;
+    }
+
+    public void setLatitude(BigDecimal latitude) {
+        this.latitude = latitude;
+    }
+
+    public void setLongitude(BigDecimal longitude) {
+        this.longitude = longitude;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
     public String getOfficialSiteUrl() {
         return officialSiteUrl;
     }
 
     public void setOfficialSiteUrl(String officialSiteUrl) {
         this.officialSiteUrl = officialSiteUrl;
+    }
+
+    public String getSource() {
+        return source;
+    }
+
+    public void setSource(String source) {
+        this.source = source;
+    }
+
+    public String getExternalId() {
+        return externalId;
+    }
+
+    public void setExternalId(String externalId) {
+        this.externalId = externalId;
+    }
+
+    public String getSourceUrl() {
+        return sourceUrl;
+    }
+
+    public void setSourceUrl(String sourceUrl) {
+        this.sourceUrl = sourceUrl;
+    }
+
+    public Integer getPopularityRate() {
+        return popularityRate;
+    }
+
+    public void setPopularityRate(Integer popularityRate) {
+        this.popularityRate = popularityRate;
     }
 
     public String getName() {

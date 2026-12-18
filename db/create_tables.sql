@@ -25,12 +25,17 @@ CREATE TABLE spots (
     access_info    VARCHAR2(200),
     description    VARCHAR2(1000),
     official_site_url VARCHAR2(2048),
+    source         VARCHAR2(30),
+    external_id    VARCHAR2(100),
+    source_url     VARCHAR2(2048),
+    popularity_rate NUMBER,
     review_excerpt VARCHAR2(1000),
     crowd_score    NUMBER        DEFAULT 0,
     review_score   NUMBER(3,1)   DEFAULT 0,
     delete_flag    NUMBER(1)     DEFAULT 0,
     created_at     TIMESTAMP     DEFAULT SYSTIMESTAMP,
-    CONSTRAINT ck_spots_environment_type CHECK (environment_type IN ('indoor', 'outdoor'))
+    CONSTRAINT ck_spots_environment_type CHECK (environment_type IN ('indoor', 'outdoor')),
+    CONSTRAINT uk_spots_source_external_id UNIQUE (source, external_id)
 );
 
 -- g. Events that can prioritize a matching spot or area on a travel date

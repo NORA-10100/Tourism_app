@@ -70,7 +70,22 @@ public final class OpenTripMapJson {
                 text(root, "name"),
                 integer(root.get("rate")),
                 extract,
-                sourceUrl));
+                sourceUrl,
+                decimal(root.path("point"), "lat"),
+                decimal(root.path("point"), "lon"),
+                text(root, "kinds"),
+                firstUrl(text(root, "website"), text(root.path("source"), "website"))));
+    }
+
+    private static Double decimal(JsonNode node, String field) {
+        if (node == null || node.isMissingNode() || node.isNull()) {
+            return null;
+        }
+        JsonNode value = node.get(field);
+        if (value == null || value.isNull() || !value.isNumber()) {
+            return null;
+        }
+        return value.doubleValue();
     }
 
     private static String text(JsonNode node, String field) {

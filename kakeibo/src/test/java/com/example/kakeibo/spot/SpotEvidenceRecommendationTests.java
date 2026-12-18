@@ -270,7 +270,11 @@ class SpotEvidenceRecommendationTests {
                 spot.getLongitude().doubleValue(),
                 spot.getEnvironmentType(),
                 spot.getDescription(),
-                spot.getOfficialSiteUrl());
+                spot.getOfficialSiteUrl(),
+                spot.getSource(),
+                spot.getExternalId(),
+                spot.getSourceUrl(),
+                spot.getPopularityRate());
     }
 
     private static final class Fixture {

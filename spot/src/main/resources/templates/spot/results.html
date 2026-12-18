@@ -48,8 +48,22 @@
       <button class="secondary-action" type="submit" th:text="#{spot.search}">検索</button>
     </form>
     <!-- メモ: 選択状態は利用者セッションに保持され、詳細画面から追加・解除します。 -->
+    <section th:if="${!#lists.isEmpty(externalCandidates)}" aria-label="メジャースポット候補">
+      <article class="spot-card" th:each="candidate : ${externalCandidates}">
+        <h2>
+          <a th:href="@{/spots/external/{source}/{externalId}(source=${candidate.source},externalId=${candidate.externalId})}"
+             th:text="${candidate.name}">スポット名</a>
+        </h2>
+        <p th:text="${candidate.area}">市町村</p>
+        <p th:text="${candidate.category}">カテゴリ</p>
+        <p th:if="${candidate.rate != null}"
+           th:text="|人気度（OpenTripMap）: ${candidate.rate}|">人気度</p>
+        <p th:text="|参照元: ${candidate.sourceUrl}|">参照元</p>
+      </article>
+    </section>
+    <p th:if="${externalFallback}" role="status">外部候補を取得できなかったため、登録済みメジャースポットを表示します。</p>
     <p class="empty-state" th:if="${#lists.isEmpty(spots)}" th:text="#{spot.results.empty}">条件に一致するスポットが見つかりませんでした。</p>
-    <section th:unless="${#lists.isEmpty(spots)}" aria-label="スポット一覧">
+    <section th:if="${#lists.isEmpty(externalCandidates)} and ${!#lists.isEmpty(spots)}" aria-label="スポット一覧">
       <article class="spot-card" th:each="spot : ${spots}">
         <div class="spot-photo"><span th:text="${spot.categoryLabel}">文化</span><b aria-hidden="true">✦</b></div>
         <div class="spot-card-body">
