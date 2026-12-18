@@ -90,9 +90,7 @@ public class EvidenceBasedSpotRecommendationStrategy implements SpotRecommendati
             return view;
         }
         List<String> reasons = new ArrayList<>(view.reasons() == null ? List.of() : view.reasons());
-        if (evidence.rate() != null) {
-            reasons.add("OpenTripMap人気度: " + evidence.rate());
-        }
+        // 人気度はスコア内訳ではなく参考情報として evidence 側にだけ保持します。
         return new SpotRecommendationView(view.spot(), view.score(), List.copyOf(reasons),
                 view.eventMatch(), evidence);
     }

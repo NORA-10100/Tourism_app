@@ -13,14 +13,21 @@
     <h1 th:text="#{spot.condition.heading}">条件を入力</h1>
     <p class="notice" th:text="#{spot.condition.description}">エリアとカテゴリを選ぶとおすすめスポットを表示します。</p>
     <form class="form-panel" th:action="@{/spots/results}" method="get">
-      <label class="form-field">
-        <span th:text="#{spot.area.label}">滞在エリア</span>
-        <select name="area">
-          <option value="" th:text="#{spot.area.all}">すべてのエリア</option>
-          <option th:each="area : ${areas}" th:value="${area}" th:text="${area}"
-                  th:selected="${selectedArea == area}">那覇市</option>
-        </select>
-      </label>
+      <input type="hidden" name="areaSubmitted" value="1">
+      <fieldset class="area-selector">
+        <legend th:text="#{spot.area.label}">滞在エリア</legend>
+        <p role="status">選択中 <span th:text="${selectedAreaCount}">0</span> 件</p>
+        <p class="form-error" th:if="${areaError != null}" th:text="${areaError}"></p>
+        <section th:each="group : ${areaGroups}" class="area-group">
+          <h2 th:text="${group.label}">地域</h2>
+          <div class="area-grid">
+            <label th:each="area : ${group.areas}">
+              <input type="checkbox" name="area" th:value="${area.name}" th:checked="${area.selected}">
+              <span th:text="${area.name}">市町村</span>
+            </label>
+          </div>
+        </section>
+      </fieldset>
       <label class="form-field">
         <span th:text="#{spot.category.label}">カテゴリ</span>
         <select name="category">
@@ -29,7 +36,10 @@
         </select>
       </label>
       <label class="form-field"><span>スポットの種類</span>
-        <select name="spotType"><option value="local">ローカルスポット（混雑を避けたい）</option><option value="major" selected>メジャースポット</option></select>
+        <select name="spotType">
+          <option value="local" th:selected="${spotType == 'local'}">ローカルスポット</option>
+          <option value="major" th:selected="${spotType == 'major'}">メジャースポット</option>
+        </select>
       </label>
       <label class="form-field">
         <span th:text="#{spot.condition.travel_date}">旅行日</span>

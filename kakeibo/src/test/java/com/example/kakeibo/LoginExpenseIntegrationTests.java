@@ -102,13 +102,18 @@ class LoginExpenseIntegrationTests {
         mvc.perform(get("/spots/results").session(alice)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("おすすめスポット")))
                 .andExpect(content().string(containsString("google.com/maps/search")))
-                .andExpect(content().string(containsString("混雑度")))
+                .andExpect(content().string(containsString("メンバー登録タグ")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("口コミ評価"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("混雑度"))))
                 .andExpect(content().string(containsString("根拠情報なし")))
                 .andExpect(content().string(org.hamcrest.Matchers.not(containsString("OpenTripMap人気度"))));
         mvc.perform(get("/features/spots/1").session(alice))
                 .andExpect(redirectedUrl("/spots/1"));
         mvc.perform(get("/spots/1").session(alice)).andExpect(status().isOk())
-                .andExpect(content().string(containsString("首里城公園")));
+                .andExpect(content().string(containsString("首里城公園")))
+                .andExpect(content().string(containsString("登録情報（訪問前に公式情報で確認してください）")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("口コミ評価"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("混雑度"))));
         mvc.perform(post("/spots/selection").session(alice).with(csrf())
                 .param("spotId", "1")).andExpect(redirectedUrl("/spots/1"));
         mvc.perform(get("/spots/days").session(alice)).andExpect(status().isOk())

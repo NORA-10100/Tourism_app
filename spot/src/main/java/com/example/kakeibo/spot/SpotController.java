@@ -39,6 +39,8 @@ public class SpotController {
 
     private static final Logger logger = LoggerFactory.getLogger(SpotController.class);
     private static final String SELECTION_KEY = "selectedSpotIds";
+    private static final String AREA_SESSION_KEY = "spotSelectedAreas";
+    private static final String AREA_SUBMITTED_KEY = "areaSubmitted";
     private static final int MAX_DAYS = 4;
 
     private final SpotService spotService;
@@ -69,19 +71,18 @@ public class SpotController {
             return "redirect:/login";
         }
         String language = SessionUser.language(session);
-        model.addAttribute("areas", spotService.areas());
-        model.addAttribute("categories", spotService.categoryOptions(language));
-        model.addAttribute("selectedArea", "");
-        model.addAttribute("selectedCategory", "");
-        model.addAttribute("selectedSpotType", "major");
-        model.addAttribute("travelDate", "");
-        model.addAttribute("preference", "");
+        List<String> selectedAreas = sessionSelectedAreas(session);
+        if (selectedAreas.isEmpty()) {
+            selectedAreas = OkinawaAreas.allNames();
+        }
+        populateSearchForm(model, selectedAreas, "", "major", null, "", language, null);
         return "spot/index";
     }
 
     /** スポット一覧／地図画面（1-2-1）。 */
     @GetMapping("/results")
-    public String results(@RequestParam(required = false) String area,
+    public String results(@RequestParam(name = "area", required = false) List<String> areaParams,
+            @RequestParam(name = AREA_SUBMITTED_KEY, required = false) String areaSubmitted,
             @RequestParam(required = false) String category,
             @RequestParam(defaultValue = "major") String spotType,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate travelDate,
@@ -93,21 +94,45 @@ public class SpotController {
 
         String language = SessionUser.language(session);
         if (!"local".equals(spotType) && !"major".equals(spotType)) spotType = "major";
+        String safeCategory = category == null ? "" : category.trim();
+        String safePreference = preference == null ? "" : preference;
+
+        List<String> requested = areaParams == null ? List.of() : areaParams;
+        List<String> selectedAreas = OkinawaAreas.normalizeSelection(requested);
+        if (selectedAreas.isEmpty()) {
+            if ("1".equals(areaSubmitted)) {
+                // フォームで1つも選ばずに検索した場合は、検索画面へ戻して入力を促します。
+                List<String> previous = sessionSelectedAreas(session);
+                if (previous.isEmpty()) {
+                    previous = OkinawaAreas.allNames();
+                }
+                populateSearchForm(model, previous, safeCategory, spotType, travelDate,
+                        safePreference, language, message("spot.area.required"));
+                return "spot/index";
+            }
+            // area パラメータなし・空の従来URL・無効値だけのURLは、全26市町村を対象にします。
+            selectedAreas = OkinawaAreas.allNames();
+        }
+
+        // メモ: 詳細画面などから戻ったときも複数選択を保てるよう、最後の選択をセッションに保存します。
+        session.setAttribute(AREA_SESSION_KEY, List.copyOf(selectedAreas));
+
         List<SpotRecommendationView> recommendations = recommendationService.recommend(
-                new SpotRecommendationRequest(area, category, spotType, travelDate,
-                        preference, language, SessionUser.userId(session)));
+                new SpotRecommendationRequest(null, safeCategory, spotType, travelDate,
+                        safePreference, language, SessionUser.userId(session), selectedAreas));
         model.addAttribute("recommendations", recommendations);
         model.addAttribute("recommendationBySpotId", recommendations.stream()
                 .collect(Collectors.toMap(item -> item.spot().id(), Function.identity())));
         model.addAttribute("spots", recommendations.stream().map(SpotRecommendationView::spot).toList());
-        model.addAttribute("area", area == null ? "" : area);
-        model.addAttribute("category", category == null ? "" : category);
+        boolean allAreas = selectedAreas.size() == OkinawaAreas.all().size();
+        model.addAttribute("area", allAreas ? "" : String.join("・", selectedAreas));
+        model.addAttribute("category", safeCategory);
         model.addAttribute("spotType", spotType);
         model.addAttribute("travelDate", travelDate == null ? "" : travelDate);
-        model.addAttribute("preference", preference == null ? "" : preference);
-        model.addAttribute("areas", spotService.areas());
-        model.addAttribute("categories", spotService.categoryOptions(language));
+        model.addAttribute("preference", safePreference);
         model.addAttribute("selectedIds", selectedIds(session));
+        populateSearchForm(model, selectedAreas, safeCategory, spotType, travelDate,
+                safePreference, language, null);
         return "spot/results";
     }
 
@@ -232,6 +257,37 @@ public class SpotController {
 
     private String message(String key) {
         return messages.getMessage(key, null, key, LocaleContextHolder.getLocale());
+    }
+
+    private List<String> sessionSelectedAreas(HttpSession session) {
+        Object value = session.getAttribute(AREA_SESSION_KEY);
+        if (value instanceof Iterable<?> stored) {
+            List<String> names = new ArrayList<>();
+            for (Object item : stored) {
+                if (item instanceof String name) {
+                    names.add(name);
+                }
+            }
+            return OkinawaAreas.normalizeSelection(names);
+        }
+        return List.of();
+    }
+
+    private void populateSearchForm(Model model, List<String> selectedAreas, String category,
+            String spotType, LocalDate travelDate, String preference, String language,
+            String error) {
+        List<String> normalized = OkinawaAreas.normalizeSelection(selectedAreas);
+        model.addAttribute("areas", spotService.areas());
+        model.addAttribute("areaGroups", spotService.areaGroups(normalized, language));
+        model.addAttribute("selectedAreas", normalized);
+        model.addAttribute("selectedAreaCount", normalized.size());
+        model.addAttribute("categories", spotService.categoryOptions(language));
+        model.addAttribute("selectedCategory", category == null ? "" : category);
+        model.addAttribute("spotType", spotType == null ? "major" : spotType);
+        model.addAttribute("travelDate", travelDate);
+        model.addAttribute("preference", preference == null ? "" : preference);
+        model.addAttribute("currentLanguage", language);
+        model.addAttribute("areaError", error);
     }
 
     private static Set<Integer> selectedIds(HttpSession session) {

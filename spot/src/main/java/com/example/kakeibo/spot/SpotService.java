@@ -24,6 +24,14 @@ public class SpotService {
     public record CategoryOption(String value, String label) {
     }
 
+    /** 滞在エリアのチェックボックス1件分です。 */
+    public record AreaOption(String name, boolean selected) {
+    }
+
+    /** 北部・中部・南部のグループと、その中の市町村チェックボックスです。 */
+    public record AreaGroup(String code, String label, List<AreaOption> areas) {
+    }
+
     private final SpotRepository spotRepository;
     private final MessageSource messages;
 
@@ -37,11 +45,21 @@ public class SpotService {
     }
 
     public List<String> areas() {
-        // メモ: 有効スポットからエリアの重複を除き、画面で選びやすい順に並べます。
-        return activeSpots().stream()
-                .map(Spot::getArea)
-                .distinct()
-                .sorted()
+        // メモ: 画面の選択肢は DB の登録状況ではなく、沖縄本島26市町村の中央マスタから作ります。
+        return OkinawaAreas.allNames();
+    }
+
+    public List<AreaGroup> areaGroups(Collection<String> selectedNames, String language) {
+        java.util.Set<String> selected = new java.util.HashSet<>(
+                OkinawaAreas.normalizeSelection(selectedNames));
+        Locale locale = LanguageSupport.toLocale(language);
+        return OkinawaAreas.GROUPS.stream()
+                .map(group -> new AreaGroup(
+                        group.code(),
+                        message(group.messageKey(), locale),
+                        group.areas().stream()
+                                .map(area -> new AreaOption(area.name(), selected.contains(area.name())))
+                                .toList()))
                 .toList();
     }
 

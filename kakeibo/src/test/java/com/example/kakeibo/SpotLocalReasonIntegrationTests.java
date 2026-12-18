@@ -37,7 +37,7 @@ class SpotLocalReasonIntegrationTests {
     @Test
     void localSpotShowsDatabaseBasedReasonWhenExternalKeysAreMissing() throws Exception {
         Spot local = new Spot("{\"ja\":\"テスト本地スポット\",\"en\":\"Test Local Spot\"}",
-                "自然", "テスト市", "local", "outdoor",
+                "自然", "那覇市", "local", "outdoor",
                 new BigDecimal("26.100000"), new BigDecimal("127.700000"), null, null,
                 "綺麗な景色を眺められる静かな散歩道", "景色が素晴らしい",
                 20, new BigDecimal("4.5"));
@@ -50,7 +50,7 @@ class SpotLocalReasonIntegrationTests {
 
         mvc.perform(get("/spots/results").session(session)
                 .param("spotType", "local")
-                .param("area", "テスト市")
+                .param("area", "那覇市")
                 .param("preference", "景色"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("テスト本地スポット")))

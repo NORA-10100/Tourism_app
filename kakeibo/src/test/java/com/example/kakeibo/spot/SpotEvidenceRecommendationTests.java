@@ -68,7 +68,7 @@ class SpotEvidenceRecommendationTests {
         assertThat(shuriView.evidence().sourceUrl()).isEqualTo(WIKIPEDIA_URL);
         assertThat(shuriView.evidence().sourceLabel()).isEqualTo("OpenTripMap");
         assertThat(shuriView.evidence().rate()).isEqualTo(6);
-        assertThat(shuriView.reasons()).contains("OpenTripMap人気度: 6");
+        assertThat(shuriView.reasons()).noneMatch(reason -> reason.contains("OpenTripMap人気度"));
         assertThat(shuriView.reasons()).noneMatch(reason -> reason.contains("Ryukyuan"));
         assertThat(shuriView.reasons()).noneMatch(reason -> reason.contains("http"));
 
@@ -76,7 +76,7 @@ class SpotEvidenceRecommendationTests {
         SpotRecommendationView kokusaiView = result.stream()
                 .filter(view -> view.spot().id() == 2).findFirst().orElseThrow();
         assertThat(kokusaiView.evidence().hasAny()).isFalse();
-        assertThat(kokusaiView.reasons()).anyMatch(reason -> reason.contains("混雑度"));
+        assertThat(kokusaiView.reasons()).noneMatch(reason -> reason.contains("口コミ") || reason.contains("混雑"));
 
         // 上位スポット全件を1回の Gemini リクエストにまとめ、個人情報は送らない。
         verify(fixture.gemini, times(1)).generateJson(prompt.capture());
@@ -98,7 +98,8 @@ class SpotEvidenceRecommendationTests {
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).evidence().hasAny()).isFalse();
-        assertThat(result.get(0).reasons()).anyMatch(reason -> reason.contains("混雑度"));
+        assertThat(result.get(0).reasons())
+                .noneMatch(reason -> reason.contains("口コミ") || reason.contains("混雑"));
         verifyNoInteractions(fixture.otm, fixture.gemini);
     }
 
@@ -122,8 +123,8 @@ class SpotEvidenceRecommendationTests {
         SpotRecommendationView view = result.get(0);
         assertThat(view.evidence().hasProposal()).isFalse();
         assertThat(view.evidence().sourceUrl()).isEqualTo(WIKIPEDIA_URL);
-        assertThat(view.reasons()).anyMatch(reason -> reason.contains("混雑度"));
-        assertThat(view.reasons()).anyMatch(reason -> reason.contains("OpenTripMap人気度: 6"));
+        assertThat(view.reasons()).noneMatch(reason -> reason.contains("口コミ") || reason.contains("混雑"));
+        assertThat(view.evidence().rate()).isEqualTo(6);
     }
 
     @Test
@@ -265,14 +266,11 @@ class SpotEvidenceRecommendationTests {
                 spot.getArea(),
                 spot.getBusinessHours(),
                 spot.getAccessInfo(),
-                spot.getCrowdScore(),
-                "ふつう",
-                spot.getReviewScore(),
                 spot.getLatitude().doubleValue(),
                 spot.getLongitude().doubleValue(),
                 spot.getEnvironmentType(),
                 spot.getDescription(),
-                spot.getReviewExcerpt());
+                spot.getOfficialSiteUrl());
     }
 
     private static final class Fixture {

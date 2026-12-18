@@ -32,9 +32,11 @@ public class SpotRecommendationService {
                     .forEach(history -> previouslySelected.add(history.getSpotId()));
         }
 
+        Set<String> selectedAreas = new HashSet<>(request.areas());
         List<Spot> candidates = spotRepository.findByDeleteFlagOrderByCrowdScoreAscReviewScoreDesc(0)
                 .stream()
-                .filter(spot -> matches(spot.getArea(), request.area()))
+                // メモ: 複数エリアはOR条件です。未指定（空）は従来どおり全エリア対象です。
+                .filter(spot -> selectedAreas.isEmpty() || selectedAreas.contains(spot.getArea()))
                 .filter(spot -> matches(spot.getCategory(), request.category()))
                 .filter(spot -> matches(spot.getSpotType(), request.spotType()))
                 .filter(spot -> !previouslySelected.contains(spot.getId()))

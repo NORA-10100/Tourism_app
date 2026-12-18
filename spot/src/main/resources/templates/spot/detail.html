@@ -15,7 +15,7 @@
     <h1 th:text="${spot.name}">首里城公園</h1>
     <p class="detail-description" th:text="${spot.area}">那覇市</p>
     <iframe class="spot-map" title="Google Maps" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
-            th:src="|https://maps.google.com/maps?q=${spot.name},${spot.area}&z=14&output=embed|"></iframe>
+            th:src="|https://maps.google.com/maps?q=${spot.latitude},${spot.longitude}&amp;z=14&amp;output=embed|"></iframe>
     <section class="weather-forecast" aria-labelledby="weather-heading">
       <h2 id="weather-heading">7日間の天気</h2>
       <p th:if="${weatherUnavailable}" role="status">天気を取得できませんでした</p>
@@ -30,12 +30,15 @@
         </article>
       </div>
     </section>
-    <a class="map-open-link" target="_blank" rel="noopener noreferrer" th:href="|https://www.google.com/maps/search/?api=1&query=${spot.name},${spot.area}|">Google Mapsで開く ↗</a>
+    <a class="map-open-link" target="_blank" rel="noopener noreferrer" th:href="${spot.googleMapsUrl()}">Google Mapsで開く ↗</a>
+    <p class="map-guide" th:text="#{spot.results.map.guide}">営業時間や混雑の最新情報はGoogleマップで確認できます。</p>
+    <a class="map-open-link" th:if="${!#strings.isEmpty(spot.officialSiteUrl)}"
+       th:href="${spot.officialSiteUrl}" target="_blank" rel="noopener noreferrer"
+       th:text="#{spot.detail.official_site}">公式サイト ↗</a>
+    <p class="registered-info" th:text="#{spot.detail.registered_info}">登録情報（訪問前に公式情報で確認してください）</p>
     <div class="detail-info">
       <span th:text="#{spot.detail.hours}">営業時間</span><strong th:text="${spot.businessHours}">8:30-18:00</strong>
       <span th:text="#{spot.detail.access}">アクセス</span><strong th:text="${spot.accessInfo}">アクセス情報</strong>
-      <span th:text="#{spot.detail.review}">口コミ評価</span><strong th:text="${spot.reviewScore}">4.3</strong>
-      <span th:text="#{spot.detail.crowd}">混雑度</span><strong th:text="${spot.crowdLabel}">空いています</strong>
     </div>
     <form class="form-actions" th:action="@{/spots/selection}" method="post">
       <input type="hidden" name="spotId" th:value="${spot.id}">

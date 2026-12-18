@@ -1,12 +1,13 @@
 package com.example.kakeibo.spot;
 
-import java.math.BigDecimal;
 import java.util.Locale;
 
 import org.springframework.context.MessageSource;
 
 /**
  * 画面に表示するスポット1件分の値です。多言語の名前とカテゴリ名を解決済みにします。
+ *
+ * <p>口コミ評価・混雑度は根拠のある外部データではないため表示しません。DB の値は保持します。</p>
  */
 public record SpotView(
         Integer id,
@@ -16,22 +17,17 @@ public record SpotView(
         String area,
         String businessHours,
         String accessInfo,
-        Integer crowdScore,
-        String crowdLabel,
-        BigDecimal reviewScore,
         double latitude,
         double longitude,
         String environmentType,
         String description,
-        String reviewExcerpt) {
+        String officialSiteUrl) {
 
     public static SpotView of(Spot spot, String language, MessageSource messages, Locale locale) {
-        // メモ: Thymeleafへ渡す前に名称・カテゴリ・混雑度を表示言語へ解決します。
+        // メモ: Thymeleafへ渡す前に名称・カテゴリを表示言語へ解決します。
         String code = categoryCode(spot.getCategory());
         String categoryLabel = messages.getMessage(
                 "spot.category." + code, null, spot.getCategory(), locale);
-        String crowdLabel = messages.getMessage(
-                "spot.crowd." + crowdLevel(spot.getCrowdScore()), null, "", locale);
 
         return new SpotView(
                 spot.getId(),
@@ -41,12 +37,18 @@ public record SpotView(
                 spot.getArea(),
                 spot.getBusinessHours(),
                 spot.getAccessInfo(),
-                spot.getCrowdScore(),
-                crowdLabel,
-                spot.getReviewScore(),
                 spot.getLatitude() == null ? 0 : spot.getLatitude().doubleValue(),
                 spot.getLongitude() == null ? 0 : spot.getLongitude().doubleValue(),
-                spot.getEnvironmentType(), spot.getDescription(), spot.getReviewExcerpt());
+                spot.getEnvironmentType(), spot.getDescription(), spot.getOfficialSiteUrl());
+    }
+
+    /** APIキー不要の通常の Google マップ検索 URL です。座標があれば座標で検索します。 */
+    public String googleMapsUrl() {
+        if (latitude != 0 || longitude != 0) {
+            return "https://www.google.com/maps/search/?api=1&query=" + latitude + "," + longitude;
+        }
+        return "https://www.google.com/maps/search/?api=1&query="
+                + java.net.URLEncoder.encode(name == null ? "" : name, java.nio.charset.StandardCharsets.UTF_8);
     }
 
     public static String categoryCode(String category) {
@@ -61,16 +63,5 @@ public record SpotView(
             case "体験" -> "experience";
             default -> "other";
         };
-    }
-
-    private static String crowdLevel(Integer score) {
-        int value = score == null ? 0 : score;
-        if (value <= 33) {
-            return "low";
-        }
-        if (value <= 66) {
-            return "medium";
-        }
-        return "high";
     }
 }

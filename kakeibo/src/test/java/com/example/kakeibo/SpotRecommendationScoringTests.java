@@ -2,7 +2,6 @@ package com.example.kakeibo;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -64,9 +63,57 @@ class SpotRecommendationScoringTests {
 
         assertThat(recommendations).hasSize(2);
         assertThat(recommendations.get(0).eventMatch()).isTrue();
-        assertThat(recommendations.get(0).score()).isEqualTo(83);
-        assertThat(recommendations.get(0).reasons()).anyMatch(reason -> reason.contains("40/40"));
-        assertThat(recommendations.get(0).reasons()).anyMatch(reason -> reason.contains("イベント"));
+        assertThat(recommendations.get(0).score()).isEqualTo(92);
+        assertThat(recommendations.get(0).reasons())
+                .containsExactly(
+                        "希望に合う登録情報: 「綺麗」「景色」 (67/67)",
+                        "旅行日の予報なし、天候適性は中立 (9/17)",
+                        "イベント「地域イベント」に一致 (16/16)");
+    }
+
+    @Test
+    void reviewAndCrowdValuesDoNotAffectScore() {
+        SpotService spotService = mock(SpotService.class);
+        OpenMeteoWeatherService weatherService = mock(OpenMeteoWeatherService.class);
+        SpotView stubView = mock(SpotView.class);
+        when(stubView.name()).thenReturn("静かな公園");
+        when(spotService.viewOf(any(Spot.class), anyString())).thenReturn(stubView);
+        when(weatherService.suitability(anyDouble(), anyDouble(), any(), anyString()))
+                .thenReturn(WeatherAssessment.neutral());
+        ScoreBasedSpotRecommendationStrategy strategy = new ScoreBasedSpotRecommendationStrategy(
+                spotService, weatherService, new MoodPreferenceMatcher());
+
+        Spot lowReviewQuiet = new Spot("静かな公園", "自然", "那覇市", "local", "outdoor",
+                new BigDecimal("26.200000"), new BigDecimal("127.600000"), null, null,
+                "景色を眺められる公園", "景色が素晴らしい", 0, new BigDecimal("1.0"));
+        Spot highReviewCrowded = new Spot("静かな公園", "自然", "那覇市", "local", "outdoor",
+                new BigDecimal("26.200000"), new BigDecimal("127.600000"), null, null,
+                "景色を眺められる公園", "景色が素晴らしい", 100, new BigDecimal("5.0"));
+        ReflectionTestUtils.setField(lowReviewQuiet, "id", 1);
+        ReflectionTestUtils.setField(highReviewCrowded, "id", 2);
+
+        List<SpotRecommendationView> recommendations = strategy.rank(
+                List.of(lowReviewQuiet, highReviewCrowded), List.of(), LocalDate.now().plusDays(1),
+                "景色を見たい", "ja");
+
+        assertThat(recommendations).hasSize(2);
+        assertThat(recommendations.get(0).score()).isEqualTo(recommendations.get(1).score());
+        assertThat(recommendations).allSatisfy(view -> {
+            assertThat(view.score()).isBetween(0, 100);
+            assertThat(view.reasons()).noneMatch(reason -> reason.contains("口コミ") || reason.contains("混雑"));
+            assertThat(reasonPoints(view.reasons())).isEqualTo(view.score());
+        });
+    }
+
+    private static int reasonPoints(List<String> reasons) {
+        int sum = 0;
+        for (String reason : reasons) {
+            java.util.regex.Matcher matcher = java.util.regex.Pattern
+                    .compile("\\((\\d+)/\\d+\\)").matcher(reason);
+            assertThat(matcher.find()).isTrue();
+            sum += Integer.parseInt(matcher.group(1));
+        }
+        return sum;
     }
 
     @Test

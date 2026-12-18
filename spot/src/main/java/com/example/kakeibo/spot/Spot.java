@@ -52,6 +52,9 @@ public class Spot {
     @Column(length = 1000)
     private String description;
 
+    @Column(name = "official_site_url", length = 2048)
+    private String officialSiteUrl;
+
     @Column(name = "review_excerpt", length = 1000)
     private String reviewExcerpt;
 
@@ -107,6 +110,14 @@ public class Spot {
 
     public Integer getId() {
         return id;
+    }
+
+    public String getOfficialSiteUrl() {
+        return officialSiteUrl;
+    }
+
+    public void setOfficialSiteUrl(String officialSiteUrl) {
+        this.officialSiteUrl = officialSiteUrl;
     }
 
     public String getName() {

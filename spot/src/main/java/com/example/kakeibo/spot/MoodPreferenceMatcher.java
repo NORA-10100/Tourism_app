@@ -44,7 +44,8 @@ public class MoodPreferenceMatcher {
     private static String searchableText(Spot spot) {
         String text = spot.getName() + " " + spot.getCategory() + " " + spot.getArea();
         if ("local".equals(spot.getSpotType())) {
-            text += " " + safe(spot.getDescription()) + " " + safe(spot.getReviewExcerpt());
+            // メモ: 表示・採点に使わない旧口コミ抜粋は検索対象にしません。
+            text += " " + safe(spot.getDescription());
         }
         return text;
     }

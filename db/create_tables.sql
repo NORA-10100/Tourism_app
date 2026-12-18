@@ -24,6 +24,7 @@ CREATE TABLE spots (
     business_hours VARCHAR2(100),
     access_info    VARCHAR2(200),
     description    VARCHAR2(1000),
+    official_site_url VARCHAR2(2048),
     review_excerpt VARCHAR2(1000),
     crowd_score    NUMBER        DEFAULT 0,
     review_score   NUMBER(3,1)   DEFAULT 0,
