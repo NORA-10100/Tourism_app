@@ -35,12 +35,14 @@ class ExternalMajorControllerTests {
         when(spotService.categoryOptions(any())).thenReturn(List.of());
         when(externalService.search(any())).thenReturn(List.of());
         SpotView dbSpot = new SpotView(1, "登録済みスポット", "nature", "自然", "那覇市",
-                null, null, 26.2, 127.7, "outdoor", null, null, null, null, null, null);
+                null, null, 26.2, 127.7, "outdoor", null, null, null, null, null, null,
+                null, null, null);
         when(recommendationService.recommend(any())).thenReturn(List.of(
                 new SpotRecommendationView(dbSpot, 80, List.of("登録情報"), true)));
 
         SpotController controller = new SpotController(spotService, recommendationService,
-                travelPlanService, messages, weatherService, historyService, externalService);
+                travelPlanService, messages, weatherService, historyService, externalService,
+                mock(OfficialSpotInfoService.class));
         MockMvc mvc = MockMvcBuilders.standaloneSetup(controller).build();
         MockHttpSession session = loggedInSession();
 
@@ -70,7 +72,7 @@ class ExternalMajorControllerTests {
                 mock(SpotService.class), mock(SpotRecommendationService.class),
                 mock(TravelPlanService.class), mock(MessageSource.class),
                 mock(OpenMeteoWeatherService.class), mock(SpotSelectionHistoryService.class),
-                externalService);
+                externalService, mock(OfficialSpotInfoService.class));
     }
 
     private static MockHttpSession loggedInSession() {

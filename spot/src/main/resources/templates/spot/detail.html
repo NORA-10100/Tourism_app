@@ -36,6 +36,18 @@
        th:href="${spot.officialSiteUrl}" target="_blank" rel="noopener noreferrer"
        th:text="#{spot.detail.official_site}">公式サイト ↗</a>
     <p class="registered-info" th:text="#{spot.detail.registered_info}">登録情報（訪問前に公式情報で確認してください）</p>
+    <section th:if="${!#strings.isEmpty(spot.officialInfoSourceUrl)}">
+      <h2>取得情報</h2>
+      <p th:if="${spot.officialInfoFetchedAt != null}"
+         th:text="|公式サイト記載（取得：${#temporals.format(spot.officialInfoFetchedAt, 'yyyy年M月d日')}）|"></p>
+      <a th:href="${spot.officialInfoSourceUrl}" target="_blank" rel="noopener noreferrer"
+         th:text="${spot.officialInfoSourceUrl}">参照元</a>
+      <blockquote th:if="${!#strings.isEmpty(spot.officialInfoQuote)}"
+                  th:text="${spot.officialInfoQuote}">原文引用</blockquote>
+    </section>
+    <p th:if="${spot.officialInfoSourceUrl == null and spot.businessHours == null and spot.accessInfo == null}">
+      その場所の情報は見つけられませんでした。
+    </p>
     <div class="detail-info">
       <span th:text="#{spot.detail.hours}">営業時間</span><strong th:text="${spot.businessHours}">8:30-18:00</strong>
       <span th:text="#{spot.detail.access}">アクセス</span><strong th:text="${spot.accessInfo}">アクセス情報</strong>

@@ -274,7 +274,10 @@ class SpotEvidenceRecommendationTests {
                 spot.getSource(),
                 spot.getExternalId(),
                 spot.getSourceUrl(),
-                spot.getPopularityRate());
+                spot.getPopularityRate(),
+                spot.getOfficialInfoSourceUrl(),
+                spot.getOfficialInfoQuote(),
+                spot.getOfficialInfoFetchedAt());
     }
 
     private static final class Fixture {

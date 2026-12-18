@@ -1,6 +1,7 @@
 package com.example.kakeibo.spot;
 
 import java.util.Locale;
+import java.time.LocalDateTime;
 
 import org.springframework.context.MessageSource;
 
@@ -25,7 +26,10 @@ public record SpotView(
         String source,
         String externalId,
         String sourceUrl,
-        Integer popularityRate) {
+        Integer popularityRate,
+        String officialInfoSourceUrl,
+        String officialInfoQuote,
+        LocalDateTime officialInfoFetchedAt) {
 
     public static SpotView of(Spot spot, String language, MessageSource messages, Locale locale) {
         // メモ: Thymeleafへ渡す前に名称・カテゴリを表示言語へ解決します。
@@ -45,7 +49,8 @@ public record SpotView(
                 spot.getLongitude() == null ? 0 : spot.getLongitude().doubleValue(),
                 spot.getEnvironmentType(), spot.getDescription(), spot.getOfficialSiteUrl(),
                 spot.getSource(), spot.getExternalId(), spot.getSourceUrl(),
-                spot.getPopularityRate());
+                spot.getPopularityRate(), spot.getOfficialInfoSourceUrl(),
+                spot.getOfficialInfoQuote(), spot.getOfficialInfoFetchedAt());
     }
 
     /** APIキー不要の通常の Google マップ検索 URL です。座標があれば座標で検索します。 */

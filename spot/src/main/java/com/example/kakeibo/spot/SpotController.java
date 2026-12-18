@@ -50,6 +50,7 @@ public class SpotController {
     private final OpenMeteoWeatherService weatherService;
     private final SpotSelectionHistoryService selectionHistoryService;
     private final ExternalMajorSpotService externalMajorSpotService;
+    private final OfficialSpotInfoService officialSpotInfoService;
 
     public SpotController(SpotService spotService,
             SpotRecommendationService recommendationService,
@@ -57,7 +58,8 @@ public class SpotController {
             MessageSource messages,
             OpenMeteoWeatherService weatherService,
             SpotSelectionHistoryService selectionHistoryService,
-            ExternalMajorSpotService externalMajorSpotService) {
+            ExternalMajorSpotService externalMajorSpotService,
+            OfficialSpotInfoService officialSpotInfoService) {
         this.spotService = spotService;
         this.recommendationService = recommendationService;
         this.travelPlanService = travelPlanService;
@@ -65,6 +67,7 @@ public class SpotController {
         this.weatherService = weatherService;
         this.selectionHistoryService = selectionHistoryService;
         this.externalMajorSpotService = externalMajorSpotService;
+        this.officialSpotInfoService = officialSpotInfoService;
     }
 
     /** 条件入力画面（1-1-1）。 */
@@ -167,6 +170,7 @@ public class SpotController {
         }
 
         String language = SessionUser.language(session);
+        spotService.findActive(id).ifPresent(officialSpotInfoService::refresh);
         SpotView spot = spotService.view(id, language)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         model.addAttribute("spot", spot);

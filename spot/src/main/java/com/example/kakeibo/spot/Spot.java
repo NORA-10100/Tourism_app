@@ -70,6 +70,15 @@ public class Spot {
     @Column(name = "popularity_rate")
     private Integer popularityRate;
 
+    @Column(name = "official_info_source_url", length = 2048)
+    private String officialInfoSourceUrl;
+
+    @Column(name = "official_info_quote", length = 4000)
+    private String officialInfoQuote;
+
+    @Column(name = "official_info_fetched_at")
+    private LocalDateTime officialInfoFetchedAt;
+
     @Column(name = "review_excerpt", length = 1000)
     private String reviewExcerpt;
 
@@ -147,6 +156,14 @@ public class Spot {
         this.longitude = longitude;
     }
 
+    public void setBusinessHours(String businessHours) {
+        this.businessHours = businessHours;
+    }
+
+    public void setAccessInfo(String accessInfo) {
+        this.accessInfo = accessInfo;
+    }
+
     public void setDescription(String description) {
         this.description = description;
     }
@@ -190,6 +207,13 @@ public class Spot {
     public void setPopularityRate(Integer popularityRate) {
         this.popularityRate = popularityRate;
     }
+
+    public String getOfficialInfoSourceUrl() { return officialInfoSourceUrl; }
+    public void setOfficialInfoSourceUrl(String officialInfoSourceUrl) { this.officialInfoSourceUrl = officialInfoSourceUrl; }
+    public String getOfficialInfoQuote() { return officialInfoQuote; }
+    public void setOfficialInfoQuote(String officialInfoQuote) { this.officialInfoQuote = officialInfoQuote; }
+    public LocalDateTime getOfficialInfoFetchedAt() { return officialInfoFetchedAt; }
+    public void setOfficialInfoFetchedAt(LocalDateTime officialInfoFetchedAt) { this.officialInfoFetchedAt = officialInfoFetchedAt; }
 
     public String getName() {
         return name;
