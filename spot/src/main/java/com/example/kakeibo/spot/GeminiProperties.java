@@ -10,7 +10,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 @ConfigurationProperties(prefix = "gemini")
 public record GeminiProperties(
         @DefaultValue("") String apiKey,
-        @DefaultValue("gemini-2.5-flash-lite") String model,
+        @DefaultValue("gemini-3.5-flash-lite") String model,
         @DefaultValue("https://generativelanguage.googleapis.com/v1beta") String baseUrl,
         @DefaultValue("5") int maxSpots,
         @DefaultValue("60") int cacheTtlMinutes) {
@@ -20,6 +20,6 @@ public record GeminiProperties(
     }
 
     public String effectiveModel() {
-        return model == null || model.isBlank() ? "gemini-2.5-flash-lite" : model.trim();
+        return model == null || model.isBlank() ? "gemini-3.5-flash-lite" : model.trim();
     }
 }

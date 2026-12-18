@@ -2,6 +2,7 @@ package com.example.kakeibo.spot;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -27,17 +28,25 @@ public class OpenTripMapSpotMatcher {
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
     public Optional<Match> match(Spot spot, List<OpenTripMapCandidate> candidates, int radiusMeters) {
+        return rankedMatches(spot, candidates, radiusMeters).stream().findFirst();
+    }
+
+    /**
+     * 一致度が高い順（同じなら近い順）に候補を返します。
+     * 同名の候補が複数ある場合に、説明文を持つ候補まで順に確認するためです。
+     */
+    public List<Match> rankedMatches(Spot spot, List<OpenTripMapCandidate> candidates, int radiusMeters) {
         if (spot == null || candidates == null || candidates.isEmpty()) {
-            return Optional.empty();
+            return List.of();
         }
         List<String> dbNames = databaseNames(spot);
         if (dbNames.isEmpty() || spot.getLatitude() == null || spot.getLongitude() == null) {
-            return Optional.empty();
+            return List.of();
         }
         double spotLat = spot.getLatitude().doubleValue();
         double spotLon = spot.getLongitude().doubleValue();
 
-        Match best = null;
+        List<Match> matches = new ArrayList<>();
         for (OpenTripMapCandidate candidate : candidates) {
             if (candidate == null || isBlank(candidate.xid()) || isBlank(candidate.name())
                     || candidate.latitude() == null || candidate.longitude() == null) {
@@ -54,11 +63,10 @@ public class OpenTripMapSpotMatcher {
             }
             // 名前の一致度を優先し、同じくらいなら近い候補を選びます。
             double rank = similarity * 10_000.0 - distance;
-            if (best == null || rank > best.rank()) {
-                best = new Match(candidate, distance, similarity, rank);
-            }
+            matches.add(new Match(candidate, distance, similarity, rank));
         }
-        return Optional.ofNullable(best);
+        matches.sort(Comparator.comparingDouble(Match::rank).reversed());
+        return List.copyOf(matches);
     }
 
     public boolean namesMatch(Spot spot, String candidateName) {

@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 public class SpotEvidenceService {
 
     private static final int MAX_CACHE_ENTRIES = 200;
+    private static final int MAX_DETAIL_ATTEMPTS = 3;
 
     private final OpenTripMapClient openTripMap;
     private final OpenTripMapSpotMatcher matcher;
@@ -134,20 +135,32 @@ public class SpotEvidenceService {
         int limit = Math.max(1, openTripMapProperties.limit());
 
         // 半径は小さめ（既定500m）から始め、名前が一致する候補が無いときだけ少し広げます。
-        Optional<OpenTripMapSpotMatcher.Match> match = matcher.match(
+        List<OpenTripMapSpotMatcher.Match> matches = matcher.rankedMatches(
                 spot, openTripMap.searchRadius(latitude, longitude, radius, limit), radius);
-        if (match.isEmpty()) {
+        if (matches.isEmpty()) {
             int fallbackRadius = openTripMapProperties.fallbackRadiusMeters();
             if (fallbackRadius > radius) {
-                match = matcher.match(spot,
+                matches = matcher.rankedMatches(spot,
                         openTripMap.searchRadius(latitude, longitude, fallbackRadius, limit),
                         fallbackRadius);
             }
         }
-        if (match.isEmpty()) {
-            return Optional.empty();
+        // 近い同名候補が説明文を持たないことがあるため、一致度順に数件まで詳細を確認します。
+        int attempts = 0;
+        for (OpenTripMapSpotMatcher.Match match : matches) {
+            if (attempts >= MAX_DETAIL_ATTEMPTS) {
+                break;
+            }
+            attempts++;
+            Optional<OpenTripMapDetails> details = detailWithExtract(spot, match.candidate());
+            if (details.isPresent()) {
+                return details;
+            }
         }
-        OpenTripMapCandidate candidate = match.get().candidate();
+        return Optional.empty();
+    }
+
+    private Optional<OpenTripMapDetails> detailWithExtract(Spot spot, OpenTripMapCandidate candidate) {
         Optional<OpenTripMapDetails> details = openTripMap.details(candidate.xid());
         if (details.isEmpty()) {
             return Optional.empty();

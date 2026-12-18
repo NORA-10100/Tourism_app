@@ -89,7 +89,7 @@ OpenTripMap の半径検索（既定500m、名前が一致する候補が無い�
 | --- | --- | --- | --- |
 | `opentripmap.api-key` | `OPENTRIPMAP_API_KEY` | 空 | OpenTripMap API キー |
 | `gemini.api-key` | `GEMINI_API_KEY` | 空 | Gemini API キー |
-| `gemini.model` | `GEMINI_MODEL` | `gemini-2.5-flash-lite` | 提案理由の生成モデル |
+| `gemini.model` | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | 提案理由の生成モデル |
 
 キーは Git 管理外の `application-local.properties` にも書けます。コードや `application.properties` に直書きしません。
 OpenTripMap が対応する言語は en / ru のみ（ja はありません）なので、説明文は英語で取得し、Gemini 側で日本語化します。

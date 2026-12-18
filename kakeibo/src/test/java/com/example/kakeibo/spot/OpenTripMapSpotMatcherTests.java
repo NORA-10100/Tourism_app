@@ -32,6 +32,24 @@ class OpenTripMapSpotMatcherTests {
     }
 
     @Test
+    void ranksAllMatchingCandidatesBySimilarityThenDistance() {
+        Spot shuri = spot(1, "{\"ja\":\"首里城公園\",\"en\":\"Shuri Castle Park\"}",
+                "26.217000", "127.719700");
+        OpenTripMapCandidate farther = candidate("W123", "Shuri Castle",
+                26.2175, 127.7198);
+        OpenTripMapCandidate nearer = candidate("W124", "Shuri Castle",
+                26.2171, 127.7198);
+        OpenTripMapCandidate unrelated = candidate("N456", "Okinawa Prefectural Museum",
+                26.2168, 127.7198);
+
+        List<OpenTripMapSpotMatcher.Match> ranked = matcher.rankedMatches(
+                shuri, List.of(farther, unrelated, nearer), 500);
+
+        assertThat(ranked).extracting(match -> match.candidate().xid())
+                .containsExactly("W124", "W123");
+    }
+
+    @Test
     void returnsEmptyWhenOnlyUnrelatedNamesExist() {
         Spot shuri = spot(1, "{\"ja\":\"首里城公園\",\"en\":\"Shuri Castle Park\"}",
                 "26.217000", "127.719700");

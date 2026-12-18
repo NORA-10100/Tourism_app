@@ -164,6 +164,34 @@ class SpotEvidenceRecommendationTests {
     }
 
     @Test
+    void usesNextMatchingCandidateWhenNearestHasNoExtract() {
+        Fixture fixture = new Fixture(OTM_TEST_KEY, GEMINI_TEST_KEY);
+        Spot shuri = shuri();
+        OpenTripMapCandidate nearest = new OpenTripMapCandidate(
+                "W124", "Shuri Castle", 1, "historic", 26.2171, 127.7198);
+        OpenTripMapCandidate withExtract = new OpenTripMapCandidate(
+                "W123", "Shuri Castle", 7, "historic", 26.2172, 127.7198);
+        when(fixture.otm.searchRadius(anyDouble(), anyDouble(), anyInt(), anyInt()))
+                .thenReturn(List.of(nearest, withExtract));
+        when(fixture.otm.details("W124")).thenReturn(Optional.of(new OpenTripMapDetails(
+                "W124", "Shuri Castle", 1, " ", "https://opentripmap.com/en/card/W124")));
+        when(fixture.otm.details("W123")).thenReturn(Optional.of(details()));
+        when(fixture.gemini.generateJson(anyString()))
+                .thenReturn(Optional.of("[{\"spotId\":1,\"reason\":\"首里城公園は歴史を感じられる場所です。\"}]"));
+
+        SpotRecommendationRequest request = new SpotRecommendationRequest(
+                "那覇市", "文化", "major", LocalDate.now().plusDays(1), "歴史", "ja", 1);
+        List<SpotRecommendationView> result = fixture.strategy.rank(request, List.of(shuri), List.of());
+
+        SpotRecommendationView view = result.get(0);
+        assertThat(view.evidence().hasProposal()).isTrue();
+        assertThat(view.evidence().sourceUrl()).isEqualTo(WIKIPEDIA_URL);
+        assertThat(view.evidence().proposalReason()).contains("歴史");
+        verify(fixture.otm).details("W124");
+        verify(fixture.otm).details("W123");
+    }
+
+    @Test
     void cachesResultsForTheSameConditionsAndSpotSet() {
         Fixture fixture = new Fixture(OTM_TEST_KEY, GEMINI_TEST_KEY);
         Spot shuri = shuri();

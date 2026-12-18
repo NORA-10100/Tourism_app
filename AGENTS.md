@@ -62,7 +62,7 @@ Maven Wrapper 同梱（mvnw / mvnw.cmd、wrapper 3.3.4 -> Maven 3.9.16）。Java
 - スポット提案の根拠生成: `EvidenceBasedSpotRecommendationStrategy` が既存の `ScoreBasedSpotRecommendationStrategy` を包み、
   上位スポット（`gemini.max-spots`、既定5件）だけを OpenTripMap（半径検索は既定500m、名前が一致・類似する候補のみ採用）と
   Gemini（1回のリクエストに全上位スポットをまとめる）へ問い合わせます。キー未設定・API失敗・429時は従来のタグ＋スコア理由へフォールバックします。
-  設定は `opentripmap.api-key` / `gemini.api-key` / `gemini.model`（既定 `gemini-2.5-flash-lite`）で、キーは空が既定です。
+  設定は `opentripmap.api-key` / `gemini.api-key` / `gemini.model`（既定 `gemini-3.5-flash-lite`）で、キーは空が既定です。
   `application-local.properties` は Git 管理外なのでコミットしないでください。
 - 為替: `currency/` モジュールの `CurrencyController`（`/currency`、`/currency/convert`）が
   通貨換算を担当し、`ExchangeRateService` がレート取得とキャッシュ・フォールバックを行います。
