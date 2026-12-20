@@ -10,5 +10,7 @@ public record ExternalMajorCandidateView(
         Double longitude,
         Integer rate,
         String sourceUrl,
-        double distanceKm) {
+        double distanceKm,
+        Integer score,
+        java.util.List<String> reasons) {
 }

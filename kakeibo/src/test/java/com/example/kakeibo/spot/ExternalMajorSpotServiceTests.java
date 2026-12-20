@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -15,6 +16,47 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
 class ExternalMajorSpotServiceTests {
+
+    @Test
+    void japaneseNameTranslationIsBatchedAndCachedPerExternalId() {
+        OpenTripMapClient client = mock(OpenTripMapClient.class);
+        SpotRepository repository = mock(SpotRepository.class);
+        GeminiClient gemini = mock(GeminiClient.class);
+        when(repository.findByDeleteFlagOrderByCrowdScoreAscReviewScoreDesc(0)).thenReturn(List.of());
+        when(client.searchRadius(any(Double.class), any(Double.class), any(Integer.class), any(Integer.class)))
+                .thenReturn(List.of(
+                        new OpenTripMapCandidate("W1", "Okinawa Churaumi Aquarium", 5,
+                                "museum", 26.6943, 127.8779),
+                        new OpenTripMapCandidate("W2", "Cape Manzamo", 5,
+                                "historic", 26.5066, 127.8507)));
+        when(gemini.generateJson(any())).thenReturn(Optional.of(
+                "{\"W1\":\"沖縄美ら海水族館\",\"W2\":\"万座毛\"}"));
+
+        ExternalMajorSpotService service = new ExternalMajorSpotService(client, repository, gemini);
+        List<ExternalMajorCandidateView> first = service.search(List.of("名護市", "恩納村"), "ja");
+        service.search(List.of("名護市", "恩納村"), "ja");
+
+        assertThat(first).extracting(ExternalMajorCandidateView::name)
+                .contains("沖縄美ら海水族館", "万座毛");
+        verify(gemini, org.mockito.Mockito.times(1)).generateJson(any());
+    }
+
+    @Test
+    void allAreaSearchIsCappedAtTwentyCandidates() {
+        OpenTripMapClient client = mock(OpenTripMapClient.class);
+        SpotRepository repository = mock(SpotRepository.class);
+        when(repository.findByDeleteFlagOrderByCrowdScoreAscReviewScoreDesc(0)).thenReturn(List.of());
+        when(client.searchRadius(any(Double.class), any(Double.class), any(Integer.class), any(Integer.class)))
+                .thenAnswer(invocation -> java.util.stream.IntStream.range(0, 4)
+                        .mapToObj(i -> new OpenTripMapCandidate(
+                                "W" + invocation.getArgument(0) + "-" + i, "Candidate " + i,
+                                5, "museum", 26.2 + i * 0.001, 127.7))
+                        .toList());
+
+        ExternalMajorSpotService service = new ExternalMajorSpotService(client, repository);
+
+        assertThat(service.search(OkinawaAreas.allNames(), "en")).hasSize(20);
+    }
 
     @Test
     void searchDoesNotSaveCandidatesToRepository() {
@@ -29,7 +71,7 @@ class ExternalMajorSpotServiceTests {
 
         assertThat(found).hasSize(1);
         assertThat(found.get(0).externalId()).isEqualTo("W1");
-        verifyNoInteractions(repository);
+        verify(repository, never()).saveAndFlush(any(Spot.class));
     }
 
     @Test

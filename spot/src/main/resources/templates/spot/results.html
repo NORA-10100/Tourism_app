@@ -11,9 +11,8 @@
   <main class="page-content">
     <!-- メモ: URLの検索条件に一致するスポットを表示し、地図は別タブで開きます。 -->
     <a class="back-text" th:href="@{/spots}" th:text="#{common.back_home}">‹ 戻る</a>
-    <h1 th:text="${area == null || area.isBlank()} ? #{spot.results.summary_all(${spots.size()})} : #{spot.results.summary(${area}, ${spots.size()})}">おすすめスポット</h1>
+    <h1 th:text="${area == null || area.isBlank()} ? #{spot.results.summary_all(${resultCount})} : #{spot.results.summary(${area}, ${resultCount})}">おすすめスポット</h1>
     <form class="filter-chips" th:action="@{/spots/results}" method="get">
-      <input type="hidden" name="spotType" th:value="${spotType}">
       <input type="hidden" name="areaSubmitted" value="1">
       <fieldset class="area-selector">
         <legend th:text="#{spot.area.label}">滞在エリア</legend>
@@ -36,6 +35,13 @@
         </select>
       </label>
       <label class="form-field">
+        <span th:text="#{spot.spot_type.label}">スポットの種類</span>
+        <select name="spotType">
+          <option value="major" th:selected="${spotType == 'major'}" th:text="#{spot.spot_type.major}">メジャー</option>
+          <option value="local" th:selected="${spotType == 'local'}" th:text="#{spot.spot_type.local}">ローカル</option>
+        </select>
+      </label>
+      <label class="form-field">
         <span th:text="#{spot.condition.travel_date}">旅行日</span>
         <input type="date" name="travelDate" th:value="${travelDate}">
       </label>
@@ -54,8 +60,11 @@
           <a th:href="@{/spots/external/{source}/{externalId}(source=${candidate.source},externalId=${candidate.externalId})}"
              th:text="${candidate.name}">スポット名</a>
         </h2>
-        <p th:text="${candidate.area}">市町村</p>
-        <p th:text="${candidate.category}">カテゴリ</p>
+        <p th:text="|#{spot.area.label}: ${candidate.area}|">市町村</p>
+        <p th:text="|#{spot.category.label}: ${candidate.category}|">カテゴリ</p>
+        <p th:if="${candidate.score != null}" th:text="|#{spot.results.score}: ${candidate.score}/100|">スコア</p>
+        <p th:unless="${candidate.score != null}" th:text="${candidate.reasons[0]}">評価対象外</p>
+        <p th:text="|#{spot.results.proposal}: ${candidate.reasons[0]}|">提案理由</p>
         <p th:if="${candidate.rate != null}"
            th:text="|人気度（OpenTripMap）: ${candidate.rate}|">人気度</p>
         <p th:text="|参照元: ${candidate.sourceUrl}|">参照元</p>
@@ -63,7 +72,7 @@
     </section>
     <p th:if="${externalFallback}" role="status">外部候補を取得できなかったため、登録済みメジャースポットを表示します。</p>
     <p class="empty-state" th:if="${#lists.isEmpty(spots)}" th:text="#{spot.results.empty}">条件に一致するスポットが見つかりませんでした。</p>
-    <section th:if="${#lists.isEmpty(externalCandidates)} and ${!#lists.isEmpty(spots)}" aria-label="スポット一覧">
+    <section th:unless="${#lists.isEmpty(spots)}" aria-label="スポット一覧">
       <article class="spot-card" th:each="spot : ${spots}">
         <div class="spot-photo"><span th:text="${spot.categoryLabel}">文化</span><b aria-hidden="true">✦</b></div>
         <div class="spot-card-body">

@@ -38,6 +38,23 @@ class MessageBundleKeyCoverageTests {
         }
     }
 
+    @Test
+    void japaneseAreaGroupMessagesAreHumanReadable() throws IOException {
+        Properties properties = load("messages.properties");
+        assertEquals("北部", properties.getProperty("spot.area.group.north"));
+        assertEquals("中部", properties.getProperty("spot.area.group.central"));
+        assertEquals("南部", properties.getProperty("spot.area.group.south"));
+    }
+
+    private Properties load(String bundle) throws IOException {
+        Properties properties = new Properties();
+        try (InputStream input = getClass().getClassLoader().getResourceAsStream(bundle)) {
+            assertNotNull(input, bundle + " was not found");
+            properties.load(new InputStreamReader(input, StandardCharsets.UTF_8));
+        }
+        return properties;
+    }
+
     private Set<String> loadKeys(String bundle) throws IOException {
         InputStream resource = getClass().getClassLoader().getResourceAsStream(bundle);
         assertNotNull(resource, bundle + " was not found");

@@ -118,7 +118,16 @@ button, input, select { font: inherit; }
 .back-text { display: inline-block; margin: 0 0 14px; color: var(--color-muted); font-size: 14px; text-decoration: none; }
 .location-row { display: flex; justify-content: space-between; align-items: center; margin: 12px 0; }
 .location-row a { padding: 7px 12px; border-radius: 999px; background: #fff2e7; color: var(--color-primary-dark); font-size: 12px; text-decoration: none; }
-.filter-chips { display: flex; gap: 8px; overflow-x: auto; margin: 14px 0; padding-bottom: 4px; }
+.filter-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; overflow: visible; margin: 14px 0; padding: 16px; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-surface); }
+.filter-chips .area-selector { grid-column: 1 / -1; }
+.filter-chips .primary-action,
+.filter-chips .secondary-action { grid-column: 1 / -1; width: 100%; white-space: normal; }
+.area-selector { min-width: 0; border: 1px solid var(--color-border); border-radius: 12px; padding: 12px; }
+.area-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.area-actions button { min-height: 36px; border: 1px solid var(--color-border); border-radius: 999px; background: #fff; }
+.area-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.area-group { margin: 10px 0; }
+.area-grid label { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .chip { flex: 0 0 auto; padding: 7px 13px; border: 1px solid var(--color-border); border-radius: 999px; background: #fff; color: var(--color-muted); font-size: 12px; text-decoration: none; }
 .chip.is-active { border-color: var(--color-primary); background: var(--color-primary); color: #fff; }
 .sample-note { margin: 10px 0 14px; color: var(--color-muted); font-size: 11px; }

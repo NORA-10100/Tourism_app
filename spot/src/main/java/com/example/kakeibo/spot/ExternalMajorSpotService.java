@@ -8,21 +8,36 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
 
 @Service
 public class ExternalMajorSpotService {
 
     private final OpenTripMapClient openTripMap;
     private final SpotRepository spotRepository;
+    private final GeminiClient geminiClient;
+    private final ConcurrentHashMap<String, String> japaneseNameCache = new ConcurrentHashMap<>();
 
     public ExternalMajorSpotService(OpenTripMapClient openTripMap, SpotRepository spotRepository) {
+        this(openTripMap, spotRepository, null);
+    }
+
+    @Autowired
+    public ExternalMajorSpotService(OpenTripMapClient openTripMap, SpotRepository spotRepository,
+            GeminiClient geminiClient) {
         this.openTripMap = openTripMap;
         this.spotRepository = spotRepository;
+        this.geminiClient = geminiClient;
     }
 
     public List<ExternalMajorCandidateView> search(List<String> selectedAreas) {
+        return search(selectedAreas, "ja");
+    }
+
+    public List<ExternalMajorCandidateView> search(List<String> selectedAreas, String language) {
         List<OkinawaArea> areas = selectedAreas == null || selectedAreas.isEmpty()
                 ? OkinawaAreas.all()
                 : selectedAreas.stream().map(OkinawaAreas::find).flatMap(Optional::stream).toList();
@@ -48,18 +63,71 @@ public class ExternalMajorSpotService {
                         "opentripmap", candidate.xid(), candidate.name(), nearest.area().name(),
                         category(candidate.kinds()), candidate.latitude(), candidate.longitude(), candidate.rate(),
                         "https://opentripmap.com/en/card/" + candidate.xid(),
-                        nearest.distanceKm());
+                        nearest.distanceKm(), null,
+                        List.of("スコア評価対象外（外部候補のため）"));
                 deduplicated.putIfAbsent(candidate.xid(), view);
             }
         }
         List<ExternalMajorCandidateView> result = new ArrayList<>(deduplicated.values());
+        if ("ja".equals(language)) {
+            translateNames(result);
+            for (int i = 0; i < result.size(); i++) {
+                ExternalMajorCandidateView view = result.get(i);
+                String translated = japaneseNameCache.get(view.externalId());
+                if (translated != null && !translated.isBlank()) {
+                    result.set(i, new ExternalMajorCandidateView(view.source(), view.externalId(), translated,
+                            view.area(), view.category(), view.latitude(), view.longitude(), view.rate(),
+                            view.sourceUrl(), view.distanceKm(), view.score(), view.reasons()));
+                }
+            }
+        }
+        result.removeIf(view -> hasNearbyDatabaseSpot(view));
         result.sort(Comparator.comparingInt((ExternalMajorCandidateView view) -> view.rate() == null ? 0 : view.rate()).reversed()
                 .thenComparing(ExternalMajorCandidateView::name));
-        int globalLimit = areas.size() >= 20 ? 80 : areas.size() >= 10 ? 60 : 40;
+        int globalLimit = 20;
         return result.size() > globalLimit ? result.subList(0, globalLimit) : List.copyOf(result);
     }
 
+    private void translateNames(List<ExternalMajorCandidateView> views) {
+        if (geminiClient == null) return;
+        List<ExternalMajorCandidateView> uncached = views.stream()
+                .filter(view -> !japaneseNameCache.containsKey(view.externalId()))
+                .toList();
+        if (uncached.isEmpty()) {
+            return;
+        }
+        StringBuilder prompt = new StringBuilder(
+                "Translate these Okinawa place names to established Japanese proper names. "
+                + "If unsure, return the original exactly. Return JSON object with external_id keys and Japanese names only.\n");
+        uncached.forEach(view -> prompt.append(view.externalId()).append("=").append(view.name()).append("\n"));
+        geminiClient.generateJson(prompt.toString()).ifPresent(json -> {
+            try {
+                String cleaned = json.trim();
+                if (cleaned.startsWith("```")) cleaned = cleaned.replaceAll("(?s)^```(?:json)?\\s*", "").replaceAll("\\s*```$", "");
+                tools.jackson.databind.JsonNode root = new tools.jackson.databind.ObjectMapper().readTree(cleaned);
+                if (!root.isObject()) return;
+                root.properties().forEach(entry -> {
+                    String translated = entry.getValue().asText("");
+                    if (!translated.isBlank()) japaneseNameCache.put(entry.getKey(), translated);
+                });
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
+    private boolean hasNearbyDatabaseSpot(ExternalMajorCandidateView view) {
+        if (spotRepository == null || view.latitude() == null || view.longitude() == null) return false;
+        return spotRepository.findByDeleteFlagOrderByCrowdScoreAscReviewScoreDesc(0).stream()
+                .filter(spot -> spot.getLatitude() != null && spot.getLongitude() != null)
+                .anyMatch(spot -> distanceKm(spot.getLatitude().doubleValue(), spot.getLongitude().doubleValue(),
+                        view.latitude(), view.longitude()) <= 1.0);
+    }
+
     public Optional<Integer> detailToSpot(String source, String externalId) {
+        return detailToSpot(source, externalId, "ja");
+    }
+
+    public Optional<Integer> detailToSpot(String source, String externalId, String language) {
         if (!"opentripmap".equals(source) || externalId == null || externalId.isBlank()) {
             return Optional.empty();
         }
@@ -72,20 +140,26 @@ public class ExternalMajorSpotService {
                 || found.name().isBlank()) {
             return Optional.empty();
         }
+        String displayNameCandidate = found.name();
+        if ("ja".equals(language)) {
+            translateName(found.xid(), found.name());
+            displayNameCandidate = japaneseNameCache.getOrDefault(found.xid(), found.name());
+        }
+        final String displayName = displayNameCandidate;
         Optional<Spot> existing = spotRepository.findBySourceAndExternalId("opentripmap", externalId);
         if (existing.isEmpty()) {
             List<Spot> nearby = spotRepository.findByDeleteFlagOrderByCrowdScoreAscReviewScoreDesc(0);
             existing = nearby.stream()
+                    .filter(spot -> spot.getLatitude() != null && spot.getLongitude() != null)
                     .filter(spot -> normalize(spot.getName()).equals(normalize(found.name()))
-                            && spot.getLatitude() != null && spot.getLongitude() != null
-                            && distanceKm(spot.getLatitude().doubleValue(), spot.getLongitude().doubleValue(),
+                            || distanceKm(spot.getLatitude().doubleValue(), spot.getLongitude().doubleValue(),
                                     found.latitude(), found.longitude()) <= 1.0)
                     .min(Comparator.comparingDouble(spot -> distanceKm(
                             spot.getLatitude().doubleValue(), spot.getLongitude().doubleValue(),
                             found.latitude(), found.longitude())));
         }
         Spot spot = existing.orElseGet(() -> new Spot(
-                found.name(), category(found.kinds()), nearestArea(found.latitude(), found.longitude()),
+                displayName, category(found.kinds()), nearestArea(found.latitude(), found.longitude()),
                 BigDecimal.valueOf(found.latitude()), BigDecimal.valueOf(found.longitude()),
                 null, null, null, null));
         spot.setSpotType("major");
@@ -105,6 +179,12 @@ public class ExternalMajorSpotService {
         return Optional.ofNullable(spotRepository.saveAndFlush(spot).getId());
     }
 
+    private void translateName(String xid, String name) {
+        if (japaneseNameCache.containsKey(xid) || geminiClient == null) return;
+        translateNames(List.of(new ExternalMajorCandidateView("opentripmap", xid, name, "",
+                "", 0d, 0d, null, "", 0d, null, List.of())));
+    }
+
     private String nearestArea(double lat, double lon) {
         return OkinawaAreas.nearestArea(lat, lon, OkinawaAreas.allNames())
                 .map(nearest -> nearest.area().name()).orElse("那覇市");
@@ -117,7 +197,7 @@ public class ExternalMajorSpotService {
         if (value.contains("natural") || value.contains("beach") || value.contains("mountain")) return "自然";
         if (value.contains("restaurant") || value.contains("food") || value.contains("cafe")) return "グルメ";
         if (value.contains("sport") || value.contains("activity")) return "体験";
-        return "文化";
+        return "情報なし";
     }
 
     private static String normalize(String value) {

@@ -128,7 +128,7 @@ public class SpotController {
                         safePreference, language, SessionUser.userId(session), selectedAreas));
         List<ExternalMajorCandidateView> externalCandidates = List.of();
         if ("major".equals(spotType)) {
-            externalCandidates = externalMajorSpotService.search(selectedAreas);
+            externalCandidates = externalMajorSpotService.search(selectedAreas, language);
         }
         if ("major".equals(spotType) && externalCandidates.isEmpty()) {
             model.addAttribute("externalFallback", true);
@@ -138,6 +138,7 @@ public class SpotController {
                 .collect(Collectors.toMap(item -> item.spot().id(), Function.identity())));
         model.addAttribute("spots", recommendations.stream().map(SpotRecommendationView::spot).toList());
         model.addAttribute("externalCandidates", externalCandidates);
+        model.addAttribute("resultCount", externalCandidates.size() + recommendations.size());
         boolean allAreas = selectedAreas.size() == OkinawaAreas.all().size();
         model.addAttribute("area", allAreas ? "" : String.join("・", selectedAreas));
         model.addAttribute("category", safeCategory);
@@ -157,7 +158,7 @@ public class SpotController {
         if (!SessionUser.isLoggedIn(session)) {
             return "redirect:/login";
         }
-        return externalMajorSpotService.detailToSpot(source, externalId)
+        return externalMajorSpotService.detailToSpot(source, externalId, SessionUser.language(session))
                 .map(id -> "redirect:/spots/" + id)
                 .orElse("spot/external-not-found");
     }

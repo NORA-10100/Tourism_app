@@ -1,6 +1,7 @@
 package com.example.kakeibo.spot;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.boot.ApplicationArguments;
@@ -37,7 +38,8 @@ public class SpotDemoDataInitializer implements ApplicationRunner {
     }
 
     private static List<Spot> spots() {
-        return List.of(
+        List<Spot> spots = new ArrayList<>();
+        spots.addAll(List.of(
                 spot(names("首里城公園", "Shuri Castle Park", "首里城公园", "首里城公園", "슈리성 공원"),
                         "文化", "那覇市", "26.217000", "127.719700",
                         "8:30-18:00", "ゆいレール首里駅から徒歩約15分", 70, "4.3"),
@@ -73,7 +75,13 @@ public class SpotDemoDataInitializer implements ApplicationRunner {
                         "9:00-18:00", "那覇空港から車で約30分", 35, "4.2"),
                 spot(names("勝連城跡", "Katsuren Castle Ruins", "胜连城迹", "勝連城跡", "가쓰렌성 터"),
                         "文化", "うるま市", "26.329000", "127.879000",
-                        "9:00-18:00", "那覇空港から車で約50分", 30, "4.4"));
+                        "9:00-18:00", "那覇空港から車で約50分", 30, "4.4")));
+        for (int i = 0; i < spots.size(); i++) {
+            if (i % 3 == 1) {
+                spots.get(i).setSpotType("local");
+            }
+        }
+        return spots;
     }
 
     private static String names(String ja, String en, String zhCn, String zhTw, String ko) {

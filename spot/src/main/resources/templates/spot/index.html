@@ -16,7 +16,12 @@
       <input type="hidden" name="areaSubmitted" value="1">
       <fieldset class="area-selector">
         <legend th:text="#{spot.area.label}">滞在エリア</legend>
-        <p role="status">選択中 <span th:text="${selectedAreaCount}">0</span> 件</p>
+        <div class="area-actions">
+          <button type="button" class="area-select-all" th:text="#{spot.area.select_all}">全て選択</button>
+          <button type="button" class="area-clear-all" th:text="#{spot.area.clear_all}">全て解除</button>
+        </div>
+        <p role="status" th:data-template="#{spot.area.selected_count('{0}')}"
+           th:text="#{spot.area.selected_count(${selectedAreaCount})}">選択中 0件</p>
         <p class="form-error" th:if="${areaError != null}" th:text="${areaError}"></p>
         <section th:each="group : ${areaGroups}" class="area-group">
           <h2 th:text="${group.label}">地域</h2>
@@ -35,10 +40,10 @@
                   th:text="${category.label}" th:selected="${selectedCategory == category.value}">すべて</option>
         </select>
       </label>
-      <label class="form-field"><span>スポットの種類</span>
+      <label class="form-field"><span th:text="#{spot.spot_type.label}">スポットの種類</span>
         <select name="spotType">
-          <option value="local" th:selected="${spotType == 'local'}">ローカルスポット</option>
-          <option value="major" th:selected="${spotType == 'major'}">メジャースポット</option>
+          <option value="local" th:selected="${spotType == 'local'}" th:text="#{spot.spot_type.local}">ローカルスポット</option>
+          <option value="major" th:selected="${spotType == 'major'}" th:text="#{spot.spot_type.major}">メジャースポット</option>
         </select>
       </label>
       <label class="form-field">
@@ -57,5 +62,19 @@
   <footer th:replace="~{fragments/common :: footer}"></footer>
   <nav th:replace="~{fragments/common :: nav('spots')}"></nav>
 </div>
+<script th:inline="javascript">
+(() => {
+  const fieldset = document.querySelector('.area-selector');
+  if (!fieldset) return;
+  const checks = () => Array.from(fieldset.querySelectorAll('input[name="area"]'));
+  const updateCount = () => {
+    const status = fieldset.querySelector('[role="status"]');
+    if (status) status.textContent = (status.dataset.template || '{0}').replace('{0}', checks().filter(input => input.checked).length);
+  };
+  fieldset.querySelector('.area-select-all')?.addEventListener('click', () => { checks().forEach(input => input.checked = true); updateCount(); });
+  fieldset.querySelector('.area-clear-all')?.addEventListener('click', () => { checks().forEach(input => input.checked = false); updateCount(); });
+  checks().forEach(input => input.addEventListener('change', updateCount));
+})();
+</script>
 </body>
 </html>
