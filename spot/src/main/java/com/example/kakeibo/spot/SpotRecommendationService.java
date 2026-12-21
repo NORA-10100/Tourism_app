@@ -33,14 +33,21 @@ public class SpotRecommendationService {
         }
 
         Set<String> selectedAreas = new HashSet<>(request.areas());
-        List<Spot> candidates = spotRepository.findByDeleteFlagOrderByCrowdScoreAscReviewScoreDesc(0)
+        List<Spot> filteredCandidates = spotRepository.findByDeleteFlagOrderByCrowdScoreAscReviewScoreDesc(0)
                 .stream()
                 // メモ: 複数エリアはOR条件です。未指定（空）は従来どおり全エリア対象です。
                 .filter(spot -> selectedAreas.isEmpty() || selectedAreas.contains(spot.getArea()))
                 .filter(spot -> matches(spot.getCategory(), request.category()))
                 .filter(spot -> matches(spot.getSpotType(), request.spotType()))
+                .toList();
+        List<Spot> candidates = filteredCandidates.stream()
                 .filter(spot -> !previouslySelected.contains(spot.getId()))
                 .toList();
+        // Keep avoiding previously selected spots while alternatives exist. If filtering
+        // removes every matching spot, return the matching set so the result is not empty.
+        if (candidates.isEmpty() && !filteredCandidates.isEmpty()) {
+            candidates = filteredCandidates;
+        }
         List<SpotEvent> events = request.travelDate() == null ? List.of()
                 : eventRepository.findByEventDateOrderByEventNameAsc(request.travelDate());
         return strategy.rank(request, candidates, events);

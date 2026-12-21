@@ -162,6 +162,28 @@ class SpotRecommendationScoringTests {
         assertThat(candidates.getValue()).extracting(Spot::getId).containsExactly(2);
     }
 
+    @Test
+    void restoresAllMatchingSpotsWhenEveryLocalSpotWasPreviouslySelected() {
+        SpotRepository spots = mock(SpotRepository.class);
+        SpotEventRepository events = mock(SpotEventRepository.class);
+        SpotSelectionHistoryRepository history = mock(SpotSelectionHistoryRepository.class);
+        SpotRecommendationStrategy strategy = mock(SpotRecommendationStrategy.class);
+        List<Spot> locals = List.of(spot(2), spot(3), spot(4), spot(10));
+        when(spots.findByDeleteFlagOrderByCrowdScoreAscReviewScoreDesc(0)).thenReturn(locals);
+        when(history.findAllByUserId(42)).thenReturn(locals.stream()
+                .map(spot -> new SpotSelectionHistory(42, spot.getId())).toList());
+        when(strategy.rank(any(SpotRecommendationRequest.class), anyList(), anyList()))
+                .thenReturn(List.of());
+
+        new SpotRecommendationService(spots, events, history, strategy).recommend(
+                new SpotRecommendationRequest(null, null, "local", null, null, "ja", 42));
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<Spot>> candidates = forClass(List.class);
+        verify(strategy).rank(any(SpotRecommendationRequest.class), candidates.capture(), anyList());
+        assertThat(candidates.getValue()).extracting(Spot::getId).containsExactly(2, 3, 4, 10);
+    }
+
     private static Spot spot(int id) {
         Spot spot = new Spot("Spot " + id, "自然", "那覇市", "local", "outdoor",
                 new BigDecimal("26.200000"), new BigDecimal("127.600000"), null, null,

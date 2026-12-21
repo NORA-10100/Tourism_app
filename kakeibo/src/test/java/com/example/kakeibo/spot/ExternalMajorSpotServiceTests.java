@@ -43,6 +43,29 @@ class ExternalMajorSpotServiceTests {
     }
 
     @Test
+    void photoLookupRetriesEnglishNameAndDoesNotCacheMissingPhoto() {
+        OpenTripMapClient client = mock(OpenTripMapClient.class);
+        SpotRepository repository = mock(SpotRepository.class);
+        GeminiClient gemini = mock(GeminiClient.class);
+        PublicSpotInfoClient publicInfo = mock(PublicSpotInfoClient.class);
+        when(repository.findByDeleteFlagOrderByCrowdScoreAscReviewScoreDesc(0)).thenReturn(List.of());
+        when(client.searchRadius(any(Double.class), any(Double.class), any(Integer.class), any(Integer.class)))
+                .thenReturn(List.of(new OpenTripMapCandidate("W1", "Shuri Castle", 5,
+                        "historic", 26.2170, 127.7195)));
+        when(gemini.generateJson(any())).thenReturn(Optional.of("{\"W1\":\"首里城\"}"));
+        when(publicInfo.lookup(any(), any())).thenReturn(Optional.empty())
+                .thenReturn(Optional.of(new PublicSpotInfo("https://example.org/page", "Wikipedia", "text", "text",
+                        "https://upload.wikimedia.org/shuri.jpg", "https://example.org/page", "CC BY-SA")));
+
+        ExternalMajorSpotService service = new ExternalMajorSpotService(client, repository, gemini, publicInfo);
+        List<ExternalMajorCandidateView> first = service.search(List.of("那覇市"), "ja");
+
+        assertThat(first.get(0).imageUrl()).isEqualTo("https://upload.wikimedia.org/shuri.jpg");
+        assertThat(first.get(0).imageSourceUrl()).isEqualTo("https://example.org/page");
+        verify(publicInfo, org.mockito.Mockito.times(2)).lookup(any(), any());
+    }
+
+    @Test
     void detailsFailureUsesCachedSearchCandidateForUpsert() {
         OpenTripMapClient client = mock(OpenTripMapClient.class);
         SpotRepository repository = mock(SpotRepository.class);
@@ -65,6 +88,34 @@ class ExternalMajorSpotServiceTests {
         service.search(List.of("浦添市"), "en");
 
         assertThat(service.detailToSpot("opentripmap", "W233973634", "en")).contains(301);
+    }
+
+    @Test
+    void incompleteDetailsUseCachedCandidateCoordinatesAndName() {
+        OpenTripMapClient client = mock(OpenTripMapClient.class);
+        SpotRepository repository = mock(SpotRepository.class);
+        when(repository.findByDeleteFlagOrderByCrowdScoreAscReviewScoreDesc(0)).thenReturn(List.of());
+        when(repository.findBySourceAndExternalId("opentripmap", "Q11302033")).thenReturn(Optional.empty());
+        when(client.searchRadius(any(Double.class), any(Double.class), any(Integer.class), any(Integer.class)))
+                .thenReturn(List.of(new OpenTripMapCandidate("Q11302033", "Koza Music Town", 5,
+                        "cultural", 26.3340, 127.8050)));
+        when(client.details("Q11302033")).thenReturn(Optional.of(new OpenTripMapDetails(
+                "Q11302033", "", 5, null, "https://opentripmap.com/en/card/Q11302033",
+                null, null, "cultural", null)));
+        when(repository.saveAndFlush(any(Spot.class))).thenAnswer(invocation -> {
+            Spot spot = invocation.getArgument(0);
+            ReflectionTestUtils.setField(spot, "id", 302);
+            return spot;
+        });
+        ExternalMajorSpotService service = new ExternalMajorSpotService(client, repository);
+
+        service.search(List.of("沖縄市"), "en");
+        assertThat(service.detailToSpot("opentripmap", "Q11302033", "en")).contains(302);
+        org.mockito.ArgumentCaptor<Spot> saved = org.mockito.ArgumentCaptor.forClass(Spot.class);
+        verify(repository).saveAndFlush(saved.capture());
+        assertThat(saved.getValue().getName()).isEqualTo("Koza Music Town");
+        assertThat(saved.getValue().getLatitude()).isNotNull();
+        assertThat(saved.getValue().getLongitude()).isNotNull();
     }
 
     @Test

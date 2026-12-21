@@ -120,7 +120,8 @@ public class ExternalMajorSpotService {
         if (result.size() > globalLimit) result = new ArrayList<>(result.subList(0, globalLimit));
         for (int i = 0; i < result.size(); i++) {
             ExternalMajorCandidateView view = result.get(i);
-            PublicSpotInfo photo = photo(view.name(), view.area());
+            CandidateCacheEntry cached = candidateCache.get(view.externalId());
+            PublicSpotInfo photo = photo(view.name(), cached == null ? null : cached.name(), view.area());
             result.set(i, new ExternalMajorCandidateView(view.source(), view.externalId(), view.name(),
                     view.area(), view.category(), view.latitude(), view.longitude(), view.rate(),
                     view.sourceUrl(), view.distanceKm(), view.score(), view.reasons(),
@@ -175,10 +176,22 @@ public class ExternalMajorSpotService {
         String xid = externalId.trim();
         Optional<OpenTripMapDetails> details = openTripMap.details(xid);
         OpenTripMapDetails found;
+        CandidateCacheEntry cached = candidateCache.get(xid);
         if (details.isPresent()) {
             found = details.get();
+            if (cached != null && (found.name() == null || found.name().isBlank()
+                    || found.latitude() == null || found.longitude() == null)) {
+                found = new OpenTripMapDetails(
+                        xid,
+                        found.name() == null || found.name().isBlank() ? cached.name() : found.name(),
+                        found.rate() == null ? cached.rate() : found.rate(),
+                        found.extract(), found.sourceUrl() == null ? cached.sourceUrl() : found.sourceUrl(),
+                        found.latitude() == null ? cached.latitude() : found.latitude(),
+                        found.longitude() == null ? cached.longitude() : found.longitude(),
+                        found.kinds() == null || found.kinds().isBlank() ? cached.kinds() : found.kinds(),
+                        found.officialSiteUrl());
+            }
         } else {
-            CandidateCacheEntry cached = candidateCache.get(xid);
             if (cached == null) {
                 logger.warn("OpenTripMap details unavailable and no cached candidate for xid {}", xid);
                 return Optional.empty();
@@ -192,7 +205,9 @@ public class ExternalMajorSpotService {
             logger.warn("OpenTripMap candidate has insufficient location/name for xid {}", xid);
             return Optional.empty();
         }
-        PublicSpotInfo photo = photo(found.name(), nearestArea(found.latitude(), found.longitude()));
+        final OpenTripMapDetails resolved = found;
+        PublicSpotInfo photo = photo(found.name(), cached == null ? null : cached.name(),
+                nearestArea(found.latitude(), found.longitude()));
         String displayNameCandidate = found.name();
         if ("ja".equals(language)) {
             translateName(found.xid(), found.name());
@@ -204,33 +219,33 @@ public class ExternalMajorSpotService {
             List<Spot> nearby = spotRepository.findByDeleteFlagOrderByCrowdScoreAscReviewScoreDesc(0);
             existing = nearby.stream()
                     .filter(spot -> spot.getLatitude() != null && spot.getLongitude() != null)
-                    .filter(spot -> normalize(spot.getName()).equals(normalize(found.name()))
+                    .filter(spot -> normalize(spot.getName()).equals(normalize(resolved.name()))
                             || distanceKm(spot.getLatitude().doubleValue(), spot.getLongitude().doubleValue(),
-                                    found.latitude(), found.longitude()) <= 1.0)
+                                    resolved.latitude(), resolved.longitude()) <= 1.0)
                     .min(Comparator.comparingDouble(spot -> distanceKm(
                             spot.getLatitude().doubleValue(), spot.getLongitude().doubleValue(),
-                            found.latitude(), found.longitude())));
+                            resolved.latitude(), resolved.longitude())));
         }
         Spot spot = existing.orElseGet(() -> new Spot(
-                displayName, category(found.kinds()), nearestArea(found.latitude(), found.longitude()),
-                BigDecimal.valueOf(found.latitude()), BigDecimal.valueOf(found.longitude()),
+                displayName, category(resolved.kinds()), nearestArea(resolved.latitude(), resolved.longitude()),
+                BigDecimal.valueOf(resolved.latitude()), BigDecimal.valueOf(resolved.longitude()),
                 null, null, null, null));
         spot.setSpotType("major");
-        spot.setDescription(blankToNull(found.extract()));
-        spot.setOfficialSiteUrl(blankToNull(found.officialSiteUrl()));
+        spot.setDescription(blankToNull(resolved.extract()));
+        spot.setOfficialSiteUrl(blankToNull(resolved.officialSiteUrl()));
         spot.setSource("opentripmap");
         spot.setExternalId(externalId);
-        spot.setSourceUrl(blankToNull(found.sourceUrl()));
-        spot.setPopularityRate(found.rate());
-        spot.setCategory(category(found.kinds()));
+        spot.setSourceUrl(blankToNull(resolved.sourceUrl()));
+        spot.setPopularityRate(resolved.rate());
+        spot.setCategory(category(resolved.kinds()));
         spot.setImageUrl(photo.imageUrl());
         spot.setImageSourceUrl(photo.imageSourceUrl());
         spot.setImageLicense(photo.license());
-        if (found.latitude() != null && found.longitude() != null) {
-            spot.setLatitude(BigDecimal.valueOf(found.latitude()));
-            spot.setLongitude(BigDecimal.valueOf(found.longitude()));
+        if (resolved.latitude() != null && resolved.longitude() != null) {
+            spot.setLatitude(BigDecimal.valueOf(resolved.latitude()));
+            spot.setLongitude(BigDecimal.valueOf(resolved.longitude()));
         }
-        OkinawaAreas.nearestArea(found.latitude(), found.longitude(), OkinawaAreas.allNames())
+        OkinawaAreas.nearestArea(resolved.latitude(), resolved.longitude(), OkinawaAreas.allNames())
                 .ifPresent(nearest -> spot.setArea(nearest.area().name()));
         return Optional.ofNullable(spotRepository.saveAndFlush(spot).getId());
     }
@@ -246,11 +261,27 @@ public class ExternalMajorSpotService {
                 .map(nearest -> nearest.area().name()).orElse("那覇市");
     }
 
-    private PublicSpotInfo photo(String name, String area) {
+    private PublicSpotInfo photo(String name, String alternateName, String area) {
         if (publicSpotInfoClient == null) return new PublicSpotInfo("", "", "", "");
         String cacheKey = (name == null ? "" : name.trim()) + "\n" + (area == null ? "" : area.trim());
-        return photoCache.computeIfAbsent(cacheKey, key ->
-                publicSpotInfoClient.lookup(name, area).orElse(new PublicSpotInfo("", "", "", "")));
+        PublicSpotInfo cached = photoCache.get(cacheKey);
+        if (cached != null) return cached;
+        logger.debug("Looking up public photo information for candidate {}", cacheKey.replace('\n', ' '));
+        PublicSpotInfo found = publicSpotInfoClient.lookup(name, area).orElse(null);
+        if ((found == null || found.imageUrl() == null || found.imageUrl().isBlank())
+                && alternateName != null && !alternateName.isBlank()
+                && !alternateName.equalsIgnoreCase(name)) {
+            PublicSpotInfo alternate = publicSpotInfoClient.lookup(alternateName, area).orElse(null);
+            if (alternate != null && alternate.imageUrl() != null && !alternate.imageUrl().isBlank()) {
+                found = alternate;
+            }
+        }
+        if (found != null && found.imageUrl() != null && !found.imageUrl().isBlank()) {
+            photoCache.put(cacheKey, found);
+            return found;
+        }
+        if (found != null) return found;
+        return new PublicSpotInfo("", "", "", "");
     }
 
     private static String category(String kinds) {
