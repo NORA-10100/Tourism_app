@@ -19,18 +19,25 @@ public class ExternalMajorSpotService {
     private final OpenTripMapClient openTripMap;
     private final SpotRepository spotRepository;
     private final GeminiClient geminiClient;
+    private final PublicSpotInfoClient publicSpotInfoClient;
     private final ConcurrentHashMap<String, String> japaneseNameCache = new ConcurrentHashMap<>();
 
     public ExternalMajorSpotService(OpenTripMapClient openTripMap, SpotRepository spotRepository) {
-        this(openTripMap, spotRepository, null);
+        this(openTripMap, spotRepository, null, null);
     }
 
     @Autowired
     public ExternalMajorSpotService(OpenTripMapClient openTripMap, SpotRepository spotRepository,
             GeminiClient geminiClient) {
+        this(openTripMap, spotRepository, geminiClient, null);
+    }
+
+    public ExternalMajorSpotService(OpenTripMapClient openTripMap, SpotRepository spotRepository,
+            GeminiClient geminiClient, PublicSpotInfoClient publicSpotInfoClient) {
         this.openTripMap = openTripMap;
         this.spotRepository = spotRepository;
         this.geminiClient = geminiClient;
+        this.publicSpotInfoClient = publicSpotInfoClient;
     }
 
     public List<ExternalMajorCandidateView> search(List<String> selectedAreas) {
@@ -74,7 +81,10 @@ public class ExternalMajorSpotService {
                         mappedCategory, candidate.latitude(), candidate.longitude(), candidate.rate(),
                         "https://opentripmap.com/en/card/" + candidate.xid(),
                         nearest.distanceKm(), null,
-                        List.of("スコア評価対象外（外部候補のため）"));
+                        List.of("スコア評価対象外（外部候補のため、公開条件への一致を確認できません）"),
+                        photo(candidate.name(), nearest.area().name()).imageUrl(),
+                        photo(candidate.name(), nearest.area().name()).imageSourceUrl(),
+                        photo(candidate.name(), nearest.area().name()).license());
                 deduplicated.putIfAbsent(candidate.xid(), view);
             }
         }
@@ -150,6 +160,7 @@ public class ExternalMajorSpotService {
                 || found.name().isBlank()) {
             return Optional.empty();
         }
+        PublicSpotInfo photo = photo(found.name(), nearestArea(found.latitude(), found.longitude()));
         String displayNameCandidate = found.name();
         if ("ja".equals(language)) {
             translateName(found.xid(), found.name());
@@ -180,6 +191,9 @@ public class ExternalMajorSpotService {
         spot.setSourceUrl(blankToNull(found.sourceUrl()));
         spot.setPopularityRate(found.rate());
         spot.setCategory(category(found.kinds()));
+        spot.setImageUrl(photo.imageUrl());
+        spot.setImageSourceUrl(photo.imageSourceUrl());
+        spot.setImageLicense(photo.license());
         if (found.latitude() != null && found.longitude() != null) {
             spot.setLatitude(BigDecimal.valueOf(found.latitude()));
             spot.setLongitude(BigDecimal.valueOf(found.longitude()));
@@ -198,6 +212,11 @@ public class ExternalMajorSpotService {
     private String nearestArea(double lat, double lon) {
         return OkinawaAreas.nearestArea(lat, lon, OkinawaAreas.allNames())
                 .map(nearest -> nearest.area().name()).orElse("那覇市");
+    }
+
+    private PublicSpotInfo photo(String name, String area) {
+        if (publicSpotInfoClient == null) return new PublicSpotInfo("", "", "", "");
+        return publicSpotInfoClient.lookup(name, area).orElse(new PublicSpotInfo("", "", "", ""));
     }
 
     private static String category(String kinds) {

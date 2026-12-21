@@ -47,9 +47,13 @@ public class HttpPublicSpotInfoClient implements PublicSpotInfoClient {
             if (title.isBlank()) return Optional.empty();
             String pageUrl = "https://ja.wikipedia.org/wiki/" + encode(title.replace(' ', '_'));
             String summary = get("https://ja.wikipedia.org/api/rest_v1/page/summary/" + encode(title.replace(' ', '_')));
-            String text = objectMapper.readTree(summary).path("extract").asText("");
+            JsonNode summaryJson = objectMapper.readTree(summary);
+            String text = summaryJson.path("extract").asText("");
+            String imageUrl = summaryJson.path("thumbnail").path("source").asText("");
             return text.isBlank() ? Optional.empty()
-                    : Optional.of(new PublicSpotInfo(pageUrl, "Wikipedia", text, text));
+                    : Optional.of(new PublicSpotInfo(pageUrl, "Wikipedia", text, text,
+                            imageUrl.isBlank() ? null : imageUrl, pageUrl,
+                            "Wikipedia/Wikimedia（ライセンス要確認）"));
         } catch (Exception e) {
             return Optional.empty();
         }

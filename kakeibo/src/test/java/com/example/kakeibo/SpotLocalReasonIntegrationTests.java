@@ -1,6 +1,7 @@
 package com.example.kakeibo;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -13,6 +14,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.kakeibo.spot.Spot;
@@ -33,6 +36,13 @@ class SpotLocalReasonIntegrationTests {
 
     @Autowired MockMvc mvc;
     @Autowired SpotRepository spots;
+
+    @Test
+    void seedScriptContainsTheFourLocalDemoSpots() throws Exception {
+        Path script = Path.of("../db/seed_local_spots.sql");
+        String sql = Files.readString(script);
+        assertThat(sql).contains("斎場御嶽", "古宇利島", "備瀬のフクギ並木", "やちむんの里");
+    }
 
     @Test
     void localSearchDoesNotDependOnExternalCandidates() throws Exception {

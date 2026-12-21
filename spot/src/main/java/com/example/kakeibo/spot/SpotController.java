@@ -115,6 +115,9 @@ public class SpotController {
 
         // メモ: 詳細画面などから戻ったときも複数選択を保てるよう、最後の選択をセッションに保存します。
         session.setAttribute(AREA_SESSION_KEY, List.copyOf(selectedAreas));
+        session.setAttribute("spotSearchUrl",
+                "/spots/results?" + searchQuery(selectedAreas, safeCategory, spotType,
+                        travelDate, safePreference));
 
         List<SpotRecommendationView> recommendations = recommendationService.recommend(
                 new SpotRecommendationRequest(null, safeCategory, spotType, travelDate,
@@ -172,7 +175,27 @@ public class SpotController {
         List<WeatherForecast> forecasts = weatherService.forecast(spot.latitude(), spot.longitude());
         model.addAttribute("weatherForecasts", forecasts);
         model.addAttribute("weatherUnavailable", forecasts.isEmpty());
+        model.addAttribute("backToResults",
+                session.getAttribute("spotSearchUrl") == null ? "/spots/results" :
+                        session.getAttribute("spotSearchUrl"));
         return "spot/detail";
+    }
+
+    private static String searchQuery(List<String> areas, String category, String spotType,
+            LocalDate travelDate, String preference) {
+        StringBuilder query = new StringBuilder("areaSubmitted=1");
+        for (String area : areas) {
+            query.append("&area=").append(java.net.URLEncoder.encode(area,
+                    java.nio.charset.StandardCharsets.UTF_8));
+        }
+        if (category != null && !category.isBlank()) query.append("&category=")
+                .append(java.net.URLEncoder.encode(category, java.nio.charset.StandardCharsets.UTF_8));
+        query.append("&spotType=").append(java.net.URLEncoder.encode(
+                spotType == null ? "major" : spotType, java.nio.charset.StandardCharsets.UTF_8));
+        if (travelDate != null) query.append("&travelDate=").append(travelDate);
+        if (preference != null && !preference.isBlank()) query.append("&preference=")
+                .append(java.net.URLEncoder.encode(preference, java.nio.charset.StandardCharsets.UTF_8));
+        return query.toString();
     }
 
     /** 詳細画面のチェックボックスで、旅行プランに入れるスポットを切り替えます。 */

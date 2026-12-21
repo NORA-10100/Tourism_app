@@ -79,6 +79,15 @@ public class Spot {
     @Column(name = "official_info_fetched_at")
     private LocalDateTime officialInfoFetchedAt;
 
+    @Column(name = "image_url", length = 2048)
+    private String imageUrl;
+
+    @Column(name = "image_source_url", length = 2048)
+    private String imageSourceUrl;
+
+    @Column(name = "image_license", length = 500)
+    private String imageLicense;
+
     @Column(name = "review_excerpt", length = 1000)
     private String reviewExcerpt;
 
@@ -214,6 +223,12 @@ public class Spot {
     public void setOfficialInfoQuote(String officialInfoQuote) { this.officialInfoQuote = officialInfoQuote; }
     public LocalDateTime getOfficialInfoFetchedAt() { return officialInfoFetchedAt; }
     public void setOfficialInfoFetchedAt(LocalDateTime officialInfoFetchedAt) { this.officialInfoFetchedAt = officialInfoFetchedAt; }
+    public String getImageUrl() { return imageUrl; }
+    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
+    public String getImageSourceUrl() { return imageSourceUrl; }
+    public void setImageSourceUrl(String imageSourceUrl) { this.imageSourceUrl = imageSourceUrl; }
+    public String getImageLicense() { return imageLicense; }
+    public void setImageLicense(String imageLicense) { this.imageLicense = imageLicense; }
 
     public String getName() {
         return name;

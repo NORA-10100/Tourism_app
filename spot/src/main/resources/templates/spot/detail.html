@@ -10,8 +10,16 @@
   <header th:replace="~{fragments/common :: header(#{spot.detail.title})}"></header>
   <main class="page-content">
     <!-- メモ: スポット情報は表示専用とし、旅行プランへの追加・解除だけをPOSTします。 -->
-    <a class="back-text" th:href="@{/spots/results}" th:text="#{spot.detail.back}">‹ スポット一覧</a>
-    <div class="spot-photo detail-photo"><span th:text="${spot.categoryLabel}">文化</span></div>
+    <a class="back-text" th:href="${backToResults}" th:text="#{spot.detail.back}">‹ スポット一覧</a>
+    <div class="spot-photo detail-photo" th:if="${spot.imageUrl == null}"><span th:text="${spot.categoryLabel}">文化</span></div>
+    <img class="detail-photo" th:if="${spot.imageUrl != null}" th:src="${spot.imageUrl}"
+         onerror="this.style.display='none';this.nextElementSibling?.classList.remove('is-hidden')"
+         alt="">
+    <div class="spot-photo detail-photo is-hidden" th:if="${spot.imageUrl != null}">写真を読み込めませんでした</div>
+    <p th:if="${spot.imageSourceUrl != null}">
+      <a th:href="${spot.imageSourceUrl}" target="_blank" rel="noopener noreferrer" th:text="#{spot.photo.source}">写真の出典</a>
+      <span th:if="${spot.imageLicense != null}" th:text="|（${spot.imageLicense}）|"></span>
+    </p>
     <h1 th:text="${spot.name}">首里城公園</h1>
     <p class="detail-description" th:text="${spot.area}">那覇市</p>
     <iframe class="spot-map" title="Google Maps" loading="lazy" referrerpolicy="no-referrer-when-downgrade"

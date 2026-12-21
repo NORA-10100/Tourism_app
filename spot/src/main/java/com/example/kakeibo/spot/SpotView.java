@@ -29,7 +29,10 @@ public record SpotView(
         Integer popularityRate,
         String officialInfoSourceUrl,
         String officialInfoQuote,
-        LocalDateTime officialInfoFetchedAt) {
+        LocalDateTime officialInfoFetchedAt,
+        String imageUrl,
+        String imageSourceUrl,
+        String imageLicense) {
 
     public static SpotView of(Spot spot, String language, MessageSource messages, Locale locale) {
         // メモ: Thymeleafへ渡す前に名称・カテゴリを表示言語へ解決します。
@@ -50,7 +53,8 @@ public record SpotView(
                 spot.getEnvironmentType(), spot.getDescription(), spot.getOfficialSiteUrl(),
                 spot.getSource(), spot.getExternalId(), spot.getSourceUrl(),
                 spot.getPopularityRate(), spot.getOfficialInfoSourceUrl(),
-                spot.getOfficialInfoQuote(), spot.getOfficialInfoFetchedAt());
+                spot.getOfficialInfoQuote(), spot.getOfficialInfoFetchedAt(),
+                spot.getImageUrl(), spot.getImageSourceUrl(), spot.getImageLicense());
     }
 
     /** APIキー不要の通常の Google マップ検索 URL です。座標があれば座標で検索します。 */

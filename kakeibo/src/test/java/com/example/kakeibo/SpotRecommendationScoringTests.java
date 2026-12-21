@@ -39,6 +39,28 @@ import com.example.kakeibo.spot.WeatherAssessment;
 class SpotRecommendationScoringTests {
 
     @Test
+    void travelDateAndPreferenceDoNotCollapseScoreToZero() {
+        SpotService spotService = mock(SpotService.class);
+        OpenMeteoWeatherService weatherService = mock(OpenMeteoWeatherService.class);
+        when(spotService.viewOf(any(Spot.class), anyString())).thenReturn(mock(SpotView.class));
+        when(weatherService.suitability(anyDouble(), anyDouble(), any(), anyString()))
+                .thenReturn(WeatherAssessment.neutral());
+        ScoreBasedSpotRecommendationStrategy strategy = new ScoreBasedSpotRecommendationStrategy(
+                spotService, weatherService, new MoodPreferenceMatcher());
+        Spot major = new Spot("美ら海水族館", "自然", "本部町", "major", "outdoor",
+                new BigDecimal("26.6943"), new BigDecimal("127.8779"), null, null,
+                "海と魚を見られる水族館", "", 20, new BigDecimal("4.5"));
+
+        List<SpotRecommendationView> withConditions = strategy.rank(
+                List.of(major), List.of(), LocalDate.now().plusDays(1), "海の景色を見たい", "ja");
+        List<SpotRecommendationView> withoutDate = strategy.rank(
+                List.of(major), List.of(), null, "海の景色を見たい", "ja");
+
+        assertThat(withConditions.get(0).score()).isGreaterThan(0);
+        assertThat(withoutDate.get(0).score()).isGreaterThan(0);
+    }
+
+    @Test
     void scoresMoodAndPrioritizesAnEventOnTheTravelDate() {
         SpotService spotService = mock(SpotService.class);
         OpenMeteoWeatherService weatherService = mock(OpenMeteoWeatherService.class);

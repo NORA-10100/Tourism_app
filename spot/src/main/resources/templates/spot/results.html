@@ -16,7 +16,11 @@
       <input type="hidden" name="areaSubmitted" value="1">
       <fieldset class="area-selector">
         <legend th:text="#{spot.area.label}">滞在エリア</legend>
-        <p role="status">選択中 <span th:text="${selectedAreaCount}">0</span> 件</p>
+        <div class="area-actions">
+          <button type="button" class="area-select-all" th:text="#{spot.area.select_all}">全て選択</button>
+          <button type="button" class="area-clear-all" th:text="#{spot.area.clear_all}">全て解除</button>
+        </div>
+        <p role="status" th:text="#{spot.area.selected_count(${selectedAreaCount})}">選択中 0件</p>
         <section th:each="group : ${areaGroups}" class="area-group">
           <h2 th:text="${group.label}">地域</h2>
           <div class="area-grid">
@@ -56,6 +60,12 @@
     <!-- メモ: 選択状態は利用者セッションに保持され、詳細画面から追加・解除します。 -->
     <section th:if="${!#lists.isEmpty(externalCandidates)}" aria-label="メジャースポット候補">
       <article class="spot-card" th:each="candidate : ${externalCandidates}">
+        <img th:if="${candidate.imageUrl != null}"
+             th:src="${candidate.imageUrl}"
+             onerror="this.style.display='none';this.nextElementSibling?.classList.remove('is-hidden')"
+             alt="">
+        <div class="spot-photo is-hidden" th:if="${candidate.imageUrl == null}">写真なし</div>
+        <div class="spot-photo is-hidden" th:if="${candidate.imageUrl != null}">写真を読み込めませんでした</div>
         <h2>
           <a th:href="@{/spots/external/{source}/{externalId}(source=${candidate.source},externalId=${candidate.externalId})}"
              th:text="${candidate.name}">スポット名</a>
@@ -68,6 +78,10 @@
         <p th:if="${candidate.rate != null}"
            th:text="|人気度（OpenTripMap）: ${candidate.rate}|">人気度</p>
         <p th:text="|参照元: ${candidate.sourceUrl}|">参照元</p>
+        <p th:if="${candidate.imageSourceUrl != null}">
+          <a th:href="${candidate.imageSourceUrl}" target="_blank" rel="noopener noreferrer">写真の出典</a>
+          <span th:if="${candidate.imageLicense != null}" th:text="|（${candidate.imageLicense}）|"></span>
+        </p>
       </article>
     </section>
     <p th:if="${externalFallback}" role="status">外部候補を取得できなかったため、登録済みメジャースポットを表示します。</p>
@@ -129,5 +143,19 @@
   <footer th:replace="~{fragments/common :: footer}"></footer>
   <nav th:replace="~{fragments/common :: nav('spots')}"></nav>
 </div>
+<script>
+(() => {
+  const fieldset = document.querySelector('.area-selector');
+  if (!fieldset) return;
+  const checks = () => Array.from(fieldset.querySelectorAll('input[name="area"]'));
+  const updateCount = () => {
+    const status = fieldset.querySelector('[role="status"]');
+    if (status) status.textContent = status.textContent.replace(/\d+/, checks().filter(input => input.checked).length);
+  };
+  fieldset.querySelector('.area-select-all')?.addEventListener('click', () => { checks().forEach(input => input.checked = true); updateCount(); });
+  fieldset.querySelector('.area-clear-all')?.addEventListener('click', () => { checks().forEach(input => input.checked = false); updateCount(); });
+  checks().forEach(input => input.addEventListener('change', updateCount));
+})();
+</script>
 </body>
 </html>
