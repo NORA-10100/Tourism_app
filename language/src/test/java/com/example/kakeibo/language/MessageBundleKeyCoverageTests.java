@@ -46,6 +46,24 @@ class MessageBundleKeyCoverageTests {
         assertEquals("南部", properties.getProperty("spot.area.group.south"));
     }
 
+    @Test
+    void areaRequiredAndErrorMessagesExistInEveryBundle() throws IOException {
+        for (String bundle : LOCALE_BUNDLES) {
+            Properties properties = load(bundle);
+            assertNotNull(properties.getProperty("spot.area.required"), bundle);
+            assertNotNull(properties.getProperty("error.title"), bundle);
+            assertNotNull(properties.getProperty("error.heading"), bundle);
+        }
+    }
+
+    @Test
+    void japaneseAreaRequiredAndErrorMessagesAreReadable() throws IOException {
+        Properties properties = load("messages.properties");
+        assertEquals("滞在エリアを1つ以上選択してください",
+                properties.getProperty("spot.area.required"));
+        assertEquals("ページを表示できませんでした", properties.getProperty("error.heading"));
+    }
+
     private Properties load(String bundle) throws IOException {
         Properties properties = new Properties();
         try (InputStream input = getClass().getClassLoader().getResourceAsStream(bundle)) {

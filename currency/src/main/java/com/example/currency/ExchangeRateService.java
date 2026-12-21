@@ -106,7 +106,7 @@ public class ExchangeRateService {
         }
 
         if (!cached.isEmpty()) {
-            RateSnapshot.Source source = isFresh(today)
+            RateSnapshot.Source source = isFresh(today, cached)
                     ? RateSnapshot.Source.LIVE
                     : RateSnapshot.Source.CACHE;
             return new RateSnapshot(toViews(cached, language), source, updatedAtLabel(cached));
@@ -127,8 +127,12 @@ public class ExchangeRateService {
                 .noneMatch(updatedAt -> today.equals(updatedAt.toLocalDate())));
     }
 
-    private boolean isFresh(LocalDate today) {
-        return lastFetchSucceeded && today.equals(lastFetchAttemptDate);
+    private boolean isFresh(LocalDate today, List<ExchangeRate> cached) {
+        return CODES.stream().allMatch(code -> cached.stream()
+                .filter(rate -> code.equals(rate.getCurrencyCode()))
+                .map(ExchangeRate::getUpdatedAt)
+                .filter(Objects::nonNull)
+                .anyMatch(updatedAt -> today.equals(updatedAt.toLocalDate())));
     }
 
     /** Frankfurter API の「1円あたりの外貨量」を、1外貨あたりの円に変換します。 */

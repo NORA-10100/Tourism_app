@@ -35,6 +35,28 @@ class SpotLocalReasonIntegrationTests {
     @Autowired SpotRepository spots;
 
     @Test
+    void localSearchDoesNotDependOnExternalCandidates() throws Exception {
+        Spot local = new Spot("{\"ja\":\"南城市ローカルスポット\",\"en\":\"Local Spot\"}",
+                "自然", "南城市", "local", "outdoor",
+                new BigDecimal("26.174000"), new BigDecimal("127.820000"), null, null,
+                "ローカルスポットの説明", "", 20, new BigDecimal("4.5"));
+        spots.saveAndFlush(local);
+
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute("loggedIn", true);
+        session.setAttribute("language", "ja");
+        session.setAttribute("expenseUserId", "user-1");
+
+        mvc.perform(get("/spots/results").session(session)
+                        .param("spotType", "local")
+                        .param("area", "南城市")
+                        .param("category", "")
+                        .param("areaSubmitted", "1"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("南城市ローカルスポット")));
+    }
+
+    @Test
     void localSpotShowsDatabaseBasedReasonWhenExternalKeysAreMissing() throws Exception {
         Spot local = new Spot("{\"ja\":\"テスト本地スポット\",\"en\":\"Test Local Spot\"}",
                 "自然", "那覇市", "local", "outdoor",

@@ -38,6 +38,11 @@ public class ExternalMajorSpotService {
     }
 
     public List<ExternalMajorCandidateView> search(List<String> selectedAreas, String language) {
+        return search(selectedAreas, language, "");
+    }
+
+    public List<ExternalMajorCandidateView> search(List<String> selectedAreas, String language,
+            String categoryCondition) {
         List<OkinawaArea> areas = selectedAreas == null || selectedAreas.isEmpty()
                 ? OkinawaAreas.all()
                 : selectedAreas.stream().map(OkinawaAreas::find).flatMap(Optional::stream).toList();
@@ -59,9 +64,14 @@ public class ExternalMajorSpotService {
                 if (nearest == null) {
                     continue;
                 }
+                String mappedCategory = category(candidate.kinds());
+                if (categoryCondition != null && !categoryCondition.isBlank()
+                        && ("情報なし".equals(mappedCategory) || !categoryCondition.equals(mappedCategory))) {
+                    continue;
+                }
                 ExternalMajorCandidateView view = new ExternalMajorCandidateView(
                         "opentripmap", candidate.xid(), candidate.name(), nearest.area().name(),
-                        category(candidate.kinds()), candidate.latitude(), candidate.longitude(), candidate.rate(),
+                        mappedCategory, candidate.latitude(), candidate.longitude(), candidate.rate(),
                         "https://opentripmap.com/en/card/" + candidate.xid(),
                         nearest.distanceKm(), null,
                         List.of("スコア評価対象外（外部候補のため）"));

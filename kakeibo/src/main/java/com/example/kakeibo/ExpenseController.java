@@ -120,11 +120,20 @@ public class ExpenseController {
     // 新規入力フォーム
     @GetMapping("/new")
     // メモ: 今日の日付が入った新規支出フォームを表示します。
-    public String form(Model model, HttpSession session) {
+    public String form(@RequestParam(required=false) BigDecimal amount,
+            @RequestParam(required=false) String currency,
+            @RequestParam(required=false) String from,
+            @RequestParam(required=false) String to,
+            Model model, HttpSession session) {
         Expense expense = new Expense();
         expense.setUserId(userId(session));
         expense.setExpenseDate(LocalDate.now());
-        expense.setOriginalCurrency(defaultCurrency(SessionUser.language(session)));
+        String selectedCurrency = currency;
+        if (selectedCurrency == null || selectedCurrency.isBlank()) selectedCurrency = to;
+        if (selectedCurrency == null || selectedCurrency.isBlank()) selectedCurrency = from;
+        if (selectedCurrency == null || selectedCurrency.isBlank()) selectedCurrency = defaultCurrency(SessionUser.language(session));
+        expense.setOriginalCurrency(selectedCurrency);
+        if (amount != null) expense.setOriginalAmount(amount);
         model.addAttribute("expense", expense);
         model.addAttribute("categories", CATEGORIES);
         model.addAttribute("categoryLabels", categoryLabels());

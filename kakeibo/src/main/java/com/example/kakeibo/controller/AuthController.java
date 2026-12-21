@@ -158,10 +158,10 @@ public class AuthController {
 
     // ログアウト
     @PostMapping("/logout")
-    // メモ: セッションを破棄して言語選択画面へ戻します。
+    // メモ: セッションを破棄してログイン画面へ戻します。
     public String doLogout(HttpSession session) {
         session.invalidate();
-        return "redirect:/language";
+        return "redirect:/login";
     }
 
 

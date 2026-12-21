@@ -135,7 +135,9 @@
       <span th:text="#{currency.credit}">レート提供</span>:
       <a href="https://frankfurter.dev/" target="_blank" rel="noopener noreferrer">Frankfurter</a>
     </p>
-    <a class="secondary-action" th:href="@{/receipts/scan}" th:text="#{currency.record}">
+    <a class="secondary-action"
+       th:href="@{/expenses/new(amount=${convertedAmount != null ? convertedAmount : (inputAmount != null ? inputAmount : '')},currency=${toCurrency != null ? toCurrency : ''})}"
+       th:text="#{currency.record}">
       支出管理に記録する
     </a>
   </main>

@@ -77,10 +77,7 @@ public class SpotController {
             return "redirect:/login";
         }
         String language = SessionUser.language(session);
-        List<String> selectedAreas = sessionSelectedAreas(session);
-        if (selectedAreas.isEmpty()) {
-            selectedAreas = OkinawaAreas.allNames();
-        }
+        List<String> selectedAreas = OkinawaAreas.allNames();
         populateSearchForm(model, selectedAreas, "", "major", null, "", language, null);
         return "spot/index";
     }
@@ -108,11 +105,7 @@ public class SpotController {
         if (selectedAreas.isEmpty()) {
             if ("1".equals(areaSubmitted)) {
                 // フォームで1つも選ばずに検索した場合は、検索画面へ戻して入力を促します。
-                List<String> previous = sessionSelectedAreas(session);
-                if (previous.isEmpty()) {
-                    previous = OkinawaAreas.allNames();
-                }
-                populateSearchForm(model, previous, safeCategory, spotType, travelDate,
+                populateSearchForm(model, List.of(), safeCategory, spotType, travelDate,
                         safePreference, language, message("spot.area.required"));
                 return "spot/index";
             }
@@ -128,7 +121,7 @@ public class SpotController {
                         safePreference, language, SessionUser.userId(session), selectedAreas));
         List<ExternalMajorCandidateView> externalCandidates = List.of();
         if ("major".equals(spotType)) {
-            externalCandidates = externalMajorSpotService.search(selectedAreas, language);
+            externalCandidates = externalMajorSpotService.search(selectedAreas, language, safeCategory);
         }
         if ("major".equals(spotType) && externalCandidates.isEmpty()) {
             model.addAttribute("externalFallback", true);

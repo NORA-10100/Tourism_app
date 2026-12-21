@@ -36,6 +36,35 @@ class LoginExpenseIntegrationTests {
     // メモ: テストで登録した利用者を確認する部品です。
     @Autowired UserRepository users;
 
+    @Test
+    void expenseNewCarriesCurrencyAndAmountParameters() throws Exception {
+        MockHttpSession session = registerAndLogin("fx-link@example.com");
+        mvc.perform(get("/expenses/new")
+                        .session(session)
+                        .param("amount", "123.45")
+                        .param("currency", "USD"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("123.45")))
+                .andExpect(content().string(containsString("USD")));
+    }
+
+    @Test
+    void unknownUrlUsesJapaneseApplicationErrorPage() throws Exception {
+        MockHttpSession session = registerAndLogin("error-page@example.com");
+        mvc.perform(get("/does-not-exist").session(session))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(containsString("ページを表示できませんでした")));
+    }
+
+    @Test
+    void spotsIndexStartsWithAll26AreasSelected() throws Exception {
+        MockHttpSession session = registerAndLogin("areas@example.com");
+        mvc.perform(get("/spots").session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("26")))
+                .andExpect(content().string(containsString("名護市")));
+    }
+
     // メモ: 指定メールアドレスで利用者を作り、ログイン状態を返します。
     private MockHttpSession registerAndLogin(String email) throws Exception {
         mvc.perform(post("/register").with(csrf()).param("username", "旅行者")
@@ -214,7 +243,7 @@ class LoginExpenseIntegrationTests {
         mvc.perform(get("/expenses").session(alice))
                 .andExpect(content().string(containsString("支出を削除しました")));
         mvc.perform(post("/logout").session(alice).with(csrf()))
-                .andExpect(redirectedUrl("/language"));
+                .andExpect(redirectedUrl("/login"));
         assertTrue(alice.isInvalid());
         mvc.perform(get("/expenses")).andExpect(redirectedUrl("/login"));
     }

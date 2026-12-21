@@ -18,6 +18,39 @@ import org.springframework.test.util.ReflectionTestUtils;
 class ExternalMajorSpotServiceTests {
 
     @Test
+    void categoryFilterUsesMappedKindsAndExcludesUnknownCategory() {
+        OpenTripMapClient client = mock(OpenTripMapClient.class);
+        SpotRepository repository = mock(SpotRepository.class);
+        when(repository.findByDeleteFlagOrderByCrowdScoreAscReviewScoreDesc(0)).thenReturn(List.of());
+        when(client.searchRadius(any(Double.class), any(Double.class), any(Integer.class), any(Integer.class)))
+                .thenReturn(List.of(
+                        new OpenTripMapCandidate("M1", "Museum", 5, "museum", 26.2170, 127.7195),
+                        new OpenTripMapCandidate("N1", "Unknown Place", 5, "other", 26.2180, 127.7200)));
+
+        ExternalMajorSpotService service = new ExternalMajorSpotService(client, repository);
+        List<ExternalMajorCandidateView> culture = service.search(List.of("那覇市"), "ja", "文化");
+        List<ExternalMajorCandidateView> unknown = service.search(List.of("那覇市"), "ja", "自然");
+
+        assertThat(culture).extracting(ExternalMajorCandidateView::externalId).contains("M1");
+        assertThat(culture).extracting(ExternalMajorCandidateView::category).doesNotContain("情報なし");
+        assertThat(unknown).isEmpty();
+    }
+
+    @Test
+    void externalSearchIsIndependentFromLocalRepositorySave() {
+        OpenTripMapClient client = mock(OpenTripMapClient.class);
+        SpotRepository repository = mock(SpotRepository.class);
+        when(repository.findByDeleteFlagOrderByCrowdScoreAscReviewScoreDesc(0)).thenReturn(List.of());
+        when(client.searchRadius(any(Double.class), any(Double.class), any(Integer.class), any(Integer.class)))
+                .thenReturn(List.of(new OpenTripMapCandidate(
+                        "M1", "Museum", 5, "museum", 26.2170, 127.7195)));
+
+        ExternalMajorSpotService service = new ExternalMajorSpotService(client, repository);
+        assertThat(service.search(List.of("那覇市"), "ja")).hasSize(1);
+        verify(repository, never()).saveAndFlush(any(Spot.class));
+    }
+
+    @Test
     void japaneseNameTranslationIsBatchedAndCachedPerExternalId() {
         OpenTripMapClient client = mock(OpenTripMapClient.class);
         SpotRepository repository = mock(SpotRepository.class);

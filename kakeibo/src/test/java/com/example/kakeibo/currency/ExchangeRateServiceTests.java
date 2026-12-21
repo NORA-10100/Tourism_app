@@ -27,6 +27,26 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.MessageSource;
 
 class ExchangeRateServiceTests {
+    @Test
+    void freshDatabaseRatesAreLiveWithoutShowingFailureBanner() {
+        ExchangeRateRepository repository = mock(ExchangeRateRepository.class);
+        when(repository.findAllByOrderByCurrencyCodeAsc()).thenReturn(List.of(
+                new ExchangeRate("USD", new BigDecimal("153")),
+                new ExchangeRate("EUR", new BigDecimal("168")),
+                new ExchangeRate("CNY", new BigDecimal("21")),
+                new ExchangeRate("KRW", new BigDecimal("0.11")),
+                new ExchangeRate("TWD", new BigDecimal("4.8")),
+                new ExchangeRate("HKD", new BigDecimal("20"))));
+        MessageSource messages = mock(MessageSource.class);
+        when(messages.getMessage(anyString(), isNull(), anyString(), any(Locale.class)))
+                .thenAnswer(invocation -> invocation.getArgument(2));
+
+        ExchangeRateService service = new ExchangeRateService(repository, messages, false, "");
+        RateSnapshot snapshot = service.snapshot("ja");
+
+        assertEquals(Source.LIVE, snapshot.source());
+        assertEquals(false, snapshot.isCached());
+    }
 
     private static final String FRANKFURTER_RESPONSE = """
             [
@@ -91,7 +111,7 @@ class ExchangeRateServiceTests {
 
             assertEquals(Source.LIVE, first.source());
             assertEquals(Source.LIVE, second.source());
-            assertEquals(Source.CACHE, afterRestart.source());
+            assertEquals(Source.LIVE, afterRestart.source());
             assertEquals(6, first.rates().size());
             assertEquals(new BigDecimal("153.8462"), first.rates().stream()
                     .filter(rate -> rate.code().equals("USD"))
