@@ -77,7 +77,11 @@
         <p th:text="|#{spot.results.proposal}: ${candidate.reasons[0]}|">提案理由</p>
         <p th:if="${candidate.rate != null}"
            th:text="|人気度（OpenTripMap）: ${candidate.rate}|">人気度</p>
-        <p th:text="|参照元: ${candidate.sourceUrl}|">参照元</p>
+        <p>
+          <span th:text="#{spot.results.source}">参照元</span>:
+          <a th:href="${candidate.sourceUrl}" target="_blank" rel="noopener noreferrer"
+             th:text="${candidate.sourceUrl}">参照元URL</a>
+        </p>
         <p th:if="${candidate.imageSourceUrl != null}">
           <a th:href="${candidate.imageSourceUrl}" target="_blank" rel="noopener noreferrer">写真の出典</a>
           <span th:if="${candidate.imageLicense != null}" th:text="|（${candidate.imageLicense}）|"></span>

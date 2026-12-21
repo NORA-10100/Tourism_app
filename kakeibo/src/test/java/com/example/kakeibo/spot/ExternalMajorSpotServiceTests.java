@@ -18,6 +18,56 @@ import org.springframework.test.util.ReflectionTestUtils;
 class ExternalMajorSpotServiceTests {
 
     @Test
+    void injectedPublicInfoAddsPhotoAndPreservesItWhenNameIsTranslated() {
+        OpenTripMapClient client = mock(OpenTripMapClient.class);
+        SpotRepository repository = mock(SpotRepository.class);
+        GeminiClient gemini = mock(GeminiClient.class);
+        PublicSpotInfoClient publicInfo = mock(PublicSpotInfoClient.class);
+        when(repository.findByDeleteFlagOrderByCrowdScoreAscReviewScoreDesc(0)).thenReturn(List.of());
+        when(client.searchRadius(any(Double.class), any(Double.class), any(Integer.class), any(Integer.class)))
+                .thenReturn(List.of(new OpenTripMapCandidate(
+                        "W1", "Okinawa Churaumi Aquarium", 5, "museum", 26.6943, 127.8779)));
+        when(publicInfo.lookup(any(), any())).thenReturn(Optional.of(
+                new PublicSpotInfo("https://ja.wikipedia.org/wiki/沖縄美ら海水族館", "Wikipedia",
+                        "text", "text", "https://upload.wikimedia.org/photo.jpg",
+                        "https://commons.wikimedia.org/", "CC BY-SA")));
+        when(gemini.generateJson(any())).thenReturn(Optional.of("{\"W1\":\"沖縄美ら海水族館\"}"));
+
+        ExternalMajorSpotService service = new ExternalMajorSpotService(client, repository, gemini, publicInfo);
+        List<ExternalMajorCandidateView> found = service.search(List.of("名護市"), "ja");
+
+        assertThat(found).hasSize(1);
+        assertThat(found.get(0).name()).isEqualTo("沖縄美ら海水族館");
+        assertThat(found.get(0).imageUrl()).isEqualTo("https://upload.wikimedia.org/photo.jpg");
+        assertThat(found.get(0).imageSourceUrl()).isEqualTo("https://commons.wikimedia.org/");
+    }
+
+    @Test
+    void detailsFailureUsesCachedSearchCandidateForUpsert() {
+        OpenTripMapClient client = mock(OpenTripMapClient.class);
+        SpotRepository repository = mock(SpotRepository.class);
+        PublicSpotInfoClient publicInfo = mock(PublicSpotInfoClient.class);
+        when(repository.findByDeleteFlagOrderByCrowdScoreAscReviewScoreDesc(0)).thenReturn(List.of());
+        when(repository.findBySourceAndExternalId("opentripmap", "W233973634"))
+                .thenReturn(Optional.empty());
+        when(client.searchRadius(any(Double.class), any(Double.class), any(Integer.class), any(Integer.class)))
+                .thenReturn(List.of(new OpenTripMapCandidate(
+                        "W233973634", "ANA SPORTS PARK 浦添", 5, "sport", 26.2510, 127.7190)));
+        when(client.details("W233973634")).thenReturn(Optional.empty());
+        when(publicInfo.lookup(any(), any())).thenReturn(Optional.empty());
+        when(repository.saveAndFlush(any(Spot.class))).thenAnswer(invocation -> {
+            Spot spot = invocation.getArgument(0);
+            ReflectionTestUtils.setField(spot, "id", 301);
+            return spot;
+        });
+
+        ExternalMajorSpotService service = new ExternalMajorSpotService(client, repository, null, publicInfo);
+        service.search(List.of("浦添市"), "en");
+
+        assertThat(service.detailToSpot("opentripmap", "W233973634", "en")).contains(301);
+    }
+
+    @Test
     void categoryFilterUsesMappedKindsAndExcludesUnknownCategory() {
         OpenTripMapClient client = mock(OpenTripMapClient.class);
         SpotRepository repository = mock(SpotRepository.class);

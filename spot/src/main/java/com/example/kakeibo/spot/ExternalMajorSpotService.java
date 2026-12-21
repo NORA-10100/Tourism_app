@@ -12,26 +12,36 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Service
 public class ExternalMajorSpotService {
+
+    private static final Logger logger = LoggerFactory.getLogger(ExternalMajorSpotService.class);
 
     private final OpenTripMapClient openTripMap;
     private final SpotRepository spotRepository;
     private final GeminiClient geminiClient;
     private final PublicSpotInfoClient publicSpotInfoClient;
     private final ConcurrentHashMap<String, String> japaneseNameCache = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, PublicSpotInfo> photoCache = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, CandidateCacheEntry> candidateCache = new ConcurrentHashMap<>();
+
+    public record CandidateCacheEntry(String xid, String name, Integer rate, String kinds,
+            Double latitude, Double longitude, String area, String sourceUrl) {
+    }
 
     public ExternalMajorSpotService(OpenTripMapClient openTripMap, SpotRepository spotRepository) {
         this(openTripMap, spotRepository, null, null);
     }
 
-    @Autowired
     public ExternalMajorSpotService(OpenTripMapClient openTripMap, SpotRepository spotRepository,
             GeminiClient geminiClient) {
         this(openTripMap, spotRepository, geminiClient, null);
     }
 
+    @Autowired
     public ExternalMajorSpotService(OpenTripMapClient openTripMap, SpotRepository spotRepository,
             GeminiClient geminiClient, PublicSpotInfoClient publicSpotInfoClient) {
         this.openTripMap = openTripMap;
@@ -81,10 +91,11 @@ public class ExternalMajorSpotService {
                         mappedCategory, candidate.latitude(), candidate.longitude(), candidate.rate(),
                         "https://opentripmap.com/en/card/" + candidate.xid(),
                         nearest.distanceKm(), null,
-                        List.of("スコア評価対象外（外部候補のため、公開条件への一致を確認できません）"),
-                        photo(candidate.name(), nearest.area().name()).imageUrl(),
-                        photo(candidate.name(), nearest.area().name()).imageSourceUrl(),
-                        photo(candidate.name(), nearest.area().name()).license());
+                        List.of("スコア評価対象外（外部候補のため、公開条件への一致を確認できません）"));
+                candidateCache.put(candidate.xid(), new CandidateCacheEntry(candidate.xid(),
+                        candidate.name(), candidate.rate(), candidate.kinds(), candidate.latitude(),
+                        candidate.longitude(), nearest.area().name(),
+                        "https://opentripmap.com/en/card/" + candidate.xid()));
                 deduplicated.putIfAbsent(candidate.xid(), view);
             }
         }
@@ -97,7 +108,8 @@ public class ExternalMajorSpotService {
                 if (translated != null && !translated.isBlank()) {
                     result.set(i, new ExternalMajorCandidateView(view.source(), view.externalId(), translated,
                             view.area(), view.category(), view.latitude(), view.longitude(), view.rate(),
-                            view.sourceUrl(), view.distanceKm(), view.score(), view.reasons()));
+                            view.sourceUrl(), view.distanceKm(), view.score(), view.reasons(),
+                            view.imageUrl(), view.imageSourceUrl(), view.imageLicense()));
                 }
             }
         }
@@ -105,7 +117,16 @@ public class ExternalMajorSpotService {
         result.sort(Comparator.comparingInt((ExternalMajorCandidateView view) -> view.rate() == null ? 0 : view.rate()).reversed()
                 .thenComparing(ExternalMajorCandidateView::name));
         int globalLimit = 20;
-        return result.size() > globalLimit ? result.subList(0, globalLimit) : List.copyOf(result);
+        if (result.size() > globalLimit) result = new ArrayList<>(result.subList(0, globalLimit));
+        for (int i = 0; i < result.size(); i++) {
+            ExternalMajorCandidateView view = result.get(i);
+            PublicSpotInfo photo = photo(view.name(), view.area());
+            result.set(i, new ExternalMajorCandidateView(view.source(), view.externalId(), view.name(),
+                    view.area(), view.category(), view.latitude(), view.longitude(), view.rate(),
+                    view.sourceUrl(), view.distanceKm(), view.score(), view.reasons(),
+                    photo.imageUrl(), photo.imageSourceUrl(), photo.license()));
+        }
+        return List.copyOf(result);
     }
 
     private void translateNames(List<ExternalMajorCandidateView> views) {
@@ -151,13 +172,24 @@ public class ExternalMajorSpotService {
         if (!"opentripmap".equals(source) || externalId == null || externalId.isBlank()) {
             return Optional.empty();
         }
-        Optional<OpenTripMapDetails> details = openTripMap.details(externalId.trim());
-        if (details.isEmpty()) {
-            return Optional.empty();
+        String xid = externalId.trim();
+        Optional<OpenTripMapDetails> details = openTripMap.details(xid);
+        OpenTripMapDetails found;
+        if (details.isPresent()) {
+            found = details.get();
+        } else {
+            CandidateCacheEntry cached = candidateCache.get(xid);
+            if (cached == null) {
+                logger.warn("OpenTripMap details unavailable and no cached candidate for xid {}", xid);
+                return Optional.empty();
+            }
+            logger.warn("OpenTripMap details unavailable for xid {}; using cached search candidate", xid);
+            found = new OpenTripMapDetails(cached.xid(), cached.name(), cached.rate(), null,
+                    cached.sourceUrl(), cached.latitude(), cached.longitude(), cached.kinds(), null);
         }
-        OpenTripMapDetails found = details.get();
         if (found.latitude() == null || found.longitude() == null || found.name() == null
                 || found.name().isBlank()) {
+            logger.warn("OpenTripMap candidate has insufficient location/name for xid {}", xid);
             return Optional.empty();
         }
         PublicSpotInfo photo = photo(found.name(), nearestArea(found.latitude(), found.longitude()));
@@ -216,7 +248,9 @@ public class ExternalMajorSpotService {
 
     private PublicSpotInfo photo(String name, String area) {
         if (publicSpotInfoClient == null) return new PublicSpotInfo("", "", "", "");
-        return publicSpotInfoClient.lookup(name, area).orElse(new PublicSpotInfo("", "", "", ""));
+        String cacheKey = (name == null ? "" : name.trim()) + "\n" + (area == null ? "" : area.trim());
+        return photoCache.computeIfAbsent(cacheKey, key ->
+                publicSpotInfoClient.lookup(name, area).orElse(new PublicSpotInfo("", "", "", "")));
     }
 
     private static String category(String kinds) {

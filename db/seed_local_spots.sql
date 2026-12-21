@@ -15,6 +15,7 @@ USING (
 ON (INSTR(t.name, '"ja":"' || s.name_ja || '"') > 0)
 WHEN MATCHED THEN UPDATE SET
     t.category = s.category, t.spot_type = 'local', t.area = s.area,
+    t.delete_flag = 0,
     t.latitude = s.latitude, t.longitude = s.longitude,
     t.business_hours = s.business_hours, t.access_info = s.access_info,
     t.crowd_score = s.crowd_score, t.review_score = s.review_score
@@ -38,6 +39,7 @@ USING (
 ON (INSTR(t.name, '"ja":"' || s.name_ja || '"') > 0)
 WHEN MATCHED THEN UPDATE SET
     t.category = s.category, t.spot_type = 'local', t.area = s.area,
+    t.delete_flag = 0,
     t.latitude = s.latitude, t.longitude = s.longitude,
     t.business_hours = s.business_hours, t.access_info = s.access_info,
     t.crowd_score = s.crowd_score, t.review_score = s.review_score
@@ -61,6 +63,7 @@ USING (
 ON (INSTR(t.name, '"ja":"' || s.name_ja || '"') > 0)
 WHEN MATCHED THEN UPDATE SET
     t.category = s.category, t.spot_type = 'local', t.area = s.area,
+    t.delete_flag = 0,
     t.latitude = s.latitude, t.longitude = s.longitude,
     t.business_hours = s.business_hours, t.access_info = s.access_info,
     t.crowd_score = s.crowd_score, t.review_score = s.review_score
@@ -84,6 +87,7 @@ USING (
 ON (INSTR(t.name, '"ja":"' || s.name_ja || '"') > 0)
 WHEN MATCHED THEN UPDATE SET
     t.category = s.category, t.spot_type = 'local', t.area = s.area,
+    t.delete_flag = 0,
     t.latitude = s.latitude, t.longitude = s.longitude,
     t.business_hours = s.business_hours, t.access_info = s.access_info,
     t.crowd_score = s.crowd_score, t.review_score = s.review_score
